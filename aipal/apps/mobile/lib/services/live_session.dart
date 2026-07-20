@@ -4,7 +4,7 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../config.dart';
 
-enum LiveState { resting, listening, thinking, speaking }
+enum LiveState { resting, listening, thinking, speaking, reconnecting, failed }
 
 class LiveSession {
   WebSocketChannel? _channel;
@@ -12,24 +12,41 @@ class LiveSession {
 
   LiveState state = LiveState.resting;
 
-  Future<void> start(String token, void Function(Map<String, dynamic>) onMessage) async {
+  Future<void> start(
+    String token,
+    void Function(Map<String, dynamic>) onMessage,
+  ) async {
     await stop();
     _channel = WebSocketChannel.connect(Uri.parse(AppConfig.wsUrl(token)));
-    state = LiveState.listening;
-    _channel!.stream.listen((data) {
-      final msg = jsonDecode(data as String) as Map<String, dynamic>;
-      final t = msg['type'] as String?;
-      if (t == 'session_started') {
-        sessionId = msg['session_id'] as String?;
-      }
-      if (t == 'state') {
-        final s = msg['state'] as String?;
-        if (s == 'thinking') state = LiveState.thinking;
-        if (s == 'listening') state = LiveState.listening;
-        if (s == 'speaking') state = LiveState.speaking;
-      }
-      onMessage(msg);
-    });
+    state = LiveState.reconnecting;
+    _channel!.stream.listen(
+      (data) {
+        final msg = jsonDecode(data as String) as Map<String, dynamic>;
+        final t = msg['type'] as String?;
+        if (t == 'session_started') {
+          sessionId = msg['session_id'] as String?;
+          state = LiveState.listening;
+        }
+        if (t == 'state') {
+          final s = msg['state'] as String?;
+          if (s == 'thinking') state = LiveState.thinking;
+          if (s == 'listening') state = LiveState.listening;
+          if (s == 'speaking') state = LiveState.speaking;
+          if (s == 'reconnecting') state = LiveState.reconnecting;
+          if (s == 'failed') state = LiveState.failed;
+          if (s == 'tool_running') state = LiveState.thinking;
+        }
+        onMessage(msg);
+      },
+      onError: (_) {
+        state = LiveState.failed;
+      },
+      onDone: () {
+        if (state != LiveState.failed) {
+          state = LiveState.resting;
+        }
+      },
+    );
   }
 
   void sendText(String text) {

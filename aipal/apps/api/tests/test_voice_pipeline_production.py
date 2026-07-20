@@ -18,19 +18,19 @@ async def test_whisper_streaming_stt_exposes_final_confidence_metrics():
     pcm = (np.zeros(16000, dtype=np.int16)).tobytes()
 
     async def fake_transcribe(*, beam_size):
-        stt._last_final_meta = {
+        return "schedule a meeting tomorrow", {
             "stt_confidence": 0.91,
             "stt_no_speech_probability": 0.04,
         }
-        return "schedule a meeting tomorrow"
 
-    stt._transcribe = fake_transcribe  # type: ignore[method-assign]
+    stt._transcribe_with_meta = fake_transcribe  # type: ignore[method-assign]
     await stt.on_speech_start()
     await stt.feed_audio(pcm)
-    text = await stt.on_speech_end()
+    result = await stt.on_speech_end()
     metrics = stt.consume_metrics()
 
-    assert text == "schedule a meeting tomorrow"
+    assert result.text == "schedule a meeting tomorrow"
+    assert result.confidence == 0.91
     assert metrics["stt_confidence"] == 0.91
     assert metrics["stt_no_speech_probability"] == 0.04
 
@@ -68,7 +68,9 @@ async def test_confirming_reminder_draft_creates_reminder_and_today_item():
             await db.execute(select(Reminder).where(Reminder.user_id == user.id))
         ).scalar_one()
         today_item = (
-            await db.execute(select(TodayItem).where(TodayItem.reminder_id == reminder.id))
+            await db.execute(
+                select(TodayItem).where(TodayItem.reminder_id == reminder.id)
+            )
         ).scalar_one()
         assert reminder.title == "Pay rent"
         assert today_item.title == "Pay rent"
@@ -110,7 +112,9 @@ async def test_confirming_meeting_draft_creates_meeting_and_today_item():
             await db.execute(select(Meeting).where(Meeting.user_id == user.id))
         ).scalar_one()
         today_item = (
-            await db.execute(select(TodayItem).where(TodayItem.calendar_event_id == meeting.id))
+            await db.execute(
+                select(TodayItem).where(TodayItem.calendar_event_id == meeting.id)
+            )
         ).scalar_one()
         assert meeting.title == "Meeting with John"
         assert meeting.location == "Wuse 2"

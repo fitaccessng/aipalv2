@@ -1,14 +1,13 @@
 from __future__ import annotations
 
-from collections import Counter, defaultdict
+from collections import Counter
 from datetime import UTC, date, datetime, timedelta
-from statistics import mean
 from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..models import AccountabilitySnapshot, Goal, Habit, HabitLog, Memory, Reflection, Task
+from ..models import AccountabilitySnapshot, Habit, HabitLog, Memory, Task
 from .goal_service import list_active_goals
 
 

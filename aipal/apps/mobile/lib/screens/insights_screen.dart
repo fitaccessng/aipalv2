@@ -6,7 +6,7 @@ import 'package:provider/provider.dart';
 import '../providers/app_state.dart';
 import 'home_shell.dart';
 
-const Color _timelineDotColor = Color(0xFF326667);
+const Color _timelineDotColor = Color(0xFF003B2B);
 
 class InsightsScreen extends StatefulWidget {
   const InsightsScreen({super.key});
@@ -376,10 +376,10 @@ class _HeroCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = switch (accent) {
-      'happy' => const Color(0xFF326667),
-      'excited' => const Color(0xFF6F5081),
+      'happy' => const Color(0xFF003B2B),
+      'excited' => const Color(0xFFFFC815),
       'sad' || 'anxious' || 'frustrated' => const Color(0xFFBA1A1A),
-      _ => const Color(0xFF6F5081),
+      _ => const Color(0xFFFFC815),
     };
 
     return Container(
@@ -554,7 +554,7 @@ class _PeriodInsightBlock extends StatelessWidget {
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w800,
-              color: Color(0xFF326667),
+              color: Color(0xFF003B2B),
             ),
           ),
           const SizedBox(height: 4),
@@ -657,7 +657,7 @@ class _MiniStatLine extends StatelessWidget {
             style: const TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w900,
-              color: Color(0xFF326667),
+              color: Color(0xFF003B2B),
             ),
           ),
         ],
@@ -713,7 +713,7 @@ class _LifeAreaBalanceBlock extends StatelessWidget {
                   minHeight: 8,
                   backgroundColor: const Color(0xFFE6E0D8),
                   valueColor: const AlwaysStoppedAnimation<Color>(
-                    Color(0xFF326667),
+                    Color(0xFF003B2B),
                   ),
                 ),
               ),
@@ -793,7 +793,7 @@ class _WeeklyReviewBlock extends StatelessWidget {
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF326667),
+              color: Color(0xFF003B2B),
             ),
           ),
           const SizedBox(height: 4),
@@ -842,7 +842,7 @@ class _FollowUpListBlock extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0xFF6F5081).withValues(alpha: 0.08),
+              color: const Color(0xFFFFC815).withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(16),
             ),
             child: Column(
@@ -853,7 +853,7 @@ class _FollowUpListBlock extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF6F5081),
+                    color: Color(0xFFFFC815),
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -964,7 +964,7 @@ class _InsightCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, size: 20, color: const Color(0xFF6F5081)),
+              Icon(icon, size: 20, color: const Color(0xFFFFC815)),
               const SizedBox(width: 10),
               Text(
                 title,
@@ -1024,7 +1024,7 @@ class _MiniBarChart extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF6F5081),
+                      color: Color(0xFFFFC815),
                     ),
                   ),
                 ],
@@ -1037,7 +1037,7 @@ class _MiniBarChart extends StatelessWidget {
                   minHeight: 8,
                   backgroundColor: const Color(0xFFEFEFEA),
                   valueColor: const AlwaysStoppedAnimation<Color>(
-                    Color(0xFF6F5081),
+                    Color(0xFFFFC815),
                   ),
                 ),
               ),
@@ -1066,13 +1066,13 @@ class _GoalProgressBlock extends StatelessWidget {
         _ProgressRow(
           label: 'Active',
           value: active,
-          color: const Color(0xFF6F5081),
+          color: const Color(0xFFFFC815),
         ),
         const SizedBox(height: 10),
         _ProgressRow(
           label: 'Completed',
           value: completed,
-          color: const Color(0xFF326667),
+          color: const Color(0xFF003B2B),
         ),
         const SizedBox(height: 10),
         _ProgressRow(
@@ -1141,7 +1141,7 @@ class _MemoryRow extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFFFBFAF7),
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0xFFE6E1E6)),
+        border: Border.all(color: const Color(0xFFE6E1D6)),
       ),
       child: Row(
         children: [
@@ -1149,12 +1149,12 @@ class _MemoryRow extends StatelessWidget {
             width: 38,
             height: 38,
             decoration: BoxDecoration(
-              color: const Color(0xFFF4D9FF).withValues(alpha: 0.75),
+              color: const Color(0xFFFFF2B8).withValues(alpha: 0.75),
               borderRadius: BorderRadius.circular(14),
             ),
             child: const Icon(
               Icons.memory_rounded,
-              color: Color(0xFF6F5081),
+              color: Color(0xFFFFC815),
               size: 20,
             ),
           ),
@@ -1265,7 +1265,7 @@ class _EmptyBlock extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFFF8F7F3),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE6E1E6)),
+        border: Border.all(color: const Color(0xFFE6E1D6)),
       ),
       child: Text(
         text,
@@ -1289,7 +1289,7 @@ class _Pill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: const Color(0xFFF4D9FF).withValues(alpha: 0.45),
+        color: const Color(0xFFFFF2B8).withValues(alpha: 0.45),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
@@ -1297,7 +1297,7 @@ class _Pill extends StatelessWidget {
         style: const TextStyle(
           fontSize: 11.5,
           fontWeight: FontWeight.w800,
-          color: Color(0xFF6F5081),
+          color: Color(0xFFFFC815),
         ),
       ),
     );

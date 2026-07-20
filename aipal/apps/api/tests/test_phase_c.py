@@ -85,7 +85,6 @@ async def test_text_turn_includes_today_snapshot():
         patch("app.services.companion_orchestrator.list_active_goals", new_callable=AsyncMock) as mock_goals,
         patch("app.services.companion_orchestrator.task_svc.list_tasks", new_callable=AsyncMock) as mock_tasks,
     ):
-        from app.schemas import TaskResponse, TaskSummary, TodaySections, TodayViewResponse
 
         mock_generate.return_value = {
             "reply": "Sure.",

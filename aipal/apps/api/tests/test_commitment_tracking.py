@@ -10,7 +10,7 @@ from sqlalchemy import select
 
 from app.db import async_session
 from app.main import app
-from app.models import Commitment, Task
+from app.models import Task
 from app.services.commitment_service import create_commitment, extract_commitments, list_due_followups
 
 

@@ -37,7 +37,8 @@ class WakeBackgroundService {
   static Future<bool> _ensureNotificationPermission() async {
     final status = await FlutterForegroundTask.checkNotificationPermission();
     if (status == NotificationPermission.granted) return true;
-    final requested = await FlutterForegroundTask.requestNotificationPermission();
+    final requested =
+        await FlutterForegroundTask.requestNotificationPermission();
     return requested == NotificationPermission.granted;
   }
 

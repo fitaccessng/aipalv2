@@ -50,6 +50,8 @@ async def create_reminder(db: AsyncSession, user_id: UUID, data: ReminderCreate)
     from .today_item_service import create_from_reminder
 
     await create_from_reminder(db, user_id, reminder)
+    from .memory_manager import memory_manager
+    await memory_manager.index_row(db, reminder)
     return reminder
 
 
@@ -71,6 +73,8 @@ async def update_reminder(db: AsyncSession, user_id: UUID, reminder_id: UUID, da
     from .today_item_service import create_from_reminder
 
     await create_from_reminder(db, user_id, reminder)
+    from .memory_manager import memory_manager
+    await memory_manager.index_row(db, reminder)
     return reminder
 
 
@@ -85,6 +89,8 @@ async def delete_reminder(db: AsyncSession, user_id: UUID, reminder_id: UUID) ->
         await cancel_today_item(db, user_id, item.id)
     await db.delete(reminder)
     await db.commit()
+    from .memory_manager import memory_manager
+    await memory_manager.delete_source(db, user_id, "reminder", str(reminder_id))
     return True
 
 

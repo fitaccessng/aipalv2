@@ -12,8 +12,9 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..models import User
-from ..safety import crisis_reply, is_crisis_likely
-from ..services.companion_orchestrator import preload_turn_context, run_turn_stream as run_companion_turn_stream
+from ..conversation.contracts import InputModality
+from ..conversation.service import stream_conversation
+from ..services.companion_orchestrator import preload_turn_context
 
 log = logging.getLogger("aipal.voice_turn")
 
@@ -31,6 +32,8 @@ async def run_voice_turn_stream(
     text: str,
     session_id: str,
     *,
+    turn_id: str | None = None,
+    stt_metadata: dict[str, Any] | None = None,
     cancel_event: asyncio.Event | None = None,
     preloaded_context: dict[str, Any] | None = None,
 ) -> AsyncIterator[dict[str, Any]]:
@@ -38,35 +41,18 @@ async def run_voice_turn_stream(
     t0 = time.monotonic()
     sid = session_id or str(uuid.uuid4())
 
-    if is_crisis_likely(text):
-        reply = crisis_reply()
-        yield {"type": "reply_delta", "text": reply}
-        yield {
-            "type": "turn_meta",
-            "reply": reply,
-            "crisis": True,
-            "tool_actions": [],
-            "plan_draft": None,
-            "draft_confirmed": False,
-            "mode": "companion",
-            "emotion": {"emotion": "neutral", "intensity": 1, "context": "Crisis-safe reply."},
-            "memories_used": [],
-            "suggested_actions": [],
-            "requires_confirmation": False,
-            "confirmation_prompt": None,
-            "conversation_id": sid,
-            "metrics": {"turn_total_ms": int((time.monotonic() - t0) * 1000)},
-        }
-        return
-
-    async for event in run_companion_turn_stream(
+    async for canonical_event in stream_conversation(
         db,
         user,
         text,
         conversation_id=_session_uuid(sid),
-        source="voice",
+        modality=InputModality.LIVE_VOICE,
+        turn_id=turn_id,
+        source_context={"stt": stt_metadata or {}},
+        cancel_event=cancel_event,
         preloaded_context=preloaded_context,
     ):
+        event = canonical_event.to_transport()
         if cancel_event and cancel_event.is_set():
             return
         metrics = dict(event.get("metrics") or {})
@@ -92,5 +78,7 @@ async def preload_voice_context(
         conversation_id=_session_uuid(session_id),
         partial_message=partial_message,
     )
-    payload["speech_start_to_context_ready_ms"] = int((time.monotonic() - started) * 1000)
+    payload["speech_start_to_context_ready_ms"] = int(
+        (time.monotonic() - started) * 1000
+    )
     return payload

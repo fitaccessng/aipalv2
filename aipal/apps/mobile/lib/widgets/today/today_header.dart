@@ -35,7 +35,7 @@ class TodayHeader extends StatelessWidget {
                 Text(
                   dateLabel,
                   style: const TextStyle(
-                    color: Color(0xFF7D747E),
+                    color: Color(0xFF6D6655),
                     fontSize: 13,
                   ),
                 ),
@@ -59,10 +59,16 @@ class TodayHeader extends StatelessWidget {
                 CircularProgressIndicator(
                   value: progress,
                   strokeWidth: 4,
-                  backgroundColor: const Color(0xFFE8E3E8),
+                  backgroundColor: const Color(0xFFFFF2B8),
                   color: Theme.of(context).colorScheme.primary,
                 ),
-                Text('$done/$total', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                Text(
+                  '$done/$total',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ],
             ),
           ),

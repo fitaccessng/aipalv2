@@ -1,5 +1,4 @@
-import 'auth_storage_stub.dart'
-    if (dart.library.html) 'auth_storage_web.dart';
+import 'auth_storage_stub.dart' if (dart.library.html) 'auth_storage_web.dart';
 
 abstract class AuthStorage {
   Future<String?> readToken();

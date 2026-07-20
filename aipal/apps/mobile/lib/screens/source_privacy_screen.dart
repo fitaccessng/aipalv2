@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import '../providers/app_state.dart';
 import 'home_shell.dart';
 
-const _purple = Color(0xFF6F5081);
+const _brandGreen = Color(0xFF003B2B);
 
 class SourcePrivacyScreen extends StatefulWidget {
   const SourcePrivacyScreen({super.key});
@@ -52,7 +52,8 @@ class _SourcePrivacyScreenState extends State<SourcePrivacyScreen> {
       body: FutureBuilder<Map<String, dynamic>>(
         future: _future,
         builder: (context, snapshot) {
-          final accounts = (snapshot.data?['accounts'] as List<dynamic>? ?? const []);
+          final accounts =
+              (snapshot.data?['accounts'] as List<dynamic>? ?? const []);
           return ListView(
             padding: const EdgeInsets.fromLTRB(20, 24, 20, 96),
             children: [
@@ -60,7 +61,14 @@ class _SourcePrivacyScreenState extends State<SourcePrivacyScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Source privacy', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: _purple)),
+                    const Text(
+                      'Source privacy',
+                      style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
+                        color: _brandGreen,
+                      ),
+                    ),
                     const SizedBox(height: 8),
                     Text('Connected accounts: ${accounts.length}'),
                     const SizedBox(height: 12),
@@ -68,7 +76,9 @@ class _SourcePrivacyScreenState extends State<SourcePrivacyScreen> {
                       alignment: Alignment.centerRight,
                       child: FilledButton(
                         onPressed: _deleteBusy ? null : _deleteAll,
-                        child: Text(_deleteBusy ? 'Deleting...' : 'Delete imported data'),
+                        child: Text(
+                          _deleteBusy ? 'Deleting...' : 'Delete imported data',
+                        ),
                       ),
                     ),
                   ],
@@ -79,9 +89,22 @@ class _SourcePrivacyScreenState extends State<SourcePrivacyScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Accounts', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: _purple)),
+                    const Text(
+                      'Accounts',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: _brandGreen,
+                      ),
+                    ),
                     const SizedBox(height: 8),
-                    Text(accounts.isEmpty ? 'No accounts connected.' : accounts.map((a) => a['provider'].toString()).join('\n')),
+                    Text(
+                      accounts.isEmpty
+                          ? 'No accounts connected.'
+                          : accounts
+                                .map((a) => a['provider'].toString())
+                                .join('\n'),
+                    ),
                   ],
                 ),
               ),
@@ -99,12 +122,12 @@ class _GlassPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.72),
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.75)),
-        ),
-        child: child,
-      );
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: 0.72),
+      borderRadius: BorderRadius.circular(24),
+      border: Border.all(color: Colors.white.withValues(alpha: 0.75)),
+    ),
+    child: child,
+  );
 }

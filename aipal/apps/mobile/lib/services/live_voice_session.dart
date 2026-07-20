@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:developer' as developer;
-import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:uuid/uuid.dart';
@@ -22,6 +21,7 @@ enum VoiceRuntimeState {
   interrupted,
   cancelled,
   reconnecting,
+  failed,
 }
 
 /// Full-duplex Live Voice v2 session over WebSocket.
@@ -30,10 +30,6 @@ class LiveVoiceSession {
     required this.onMessage,
     this.onSpeechStart,
     this.isSpeakingForVad,
-    this.silenceMs = 1800,
-    this.maxSegmentMs = 14000,
-    this.thresholdDb = -46.0,
-    this.thresholdDbSpeaking = -44.0,
     this.bargeInThresholdDb = -34.0,
     this.immediateBargeInThresholdDb = -24.0,
   });
@@ -41,17 +37,18 @@ class LiveVoiceSession {
   final LiveVoiceMessageHandler onMessage;
   final void Function()? onSpeechStart;
   final bool Function()? isSpeakingForVad;
-  final int silenceMs;
-  final int maxSegmentMs;
-  final double thresholdDb;
-  final double thresholdDbSpeaking;
   final double bargeInThresholdDb;
   final double immediateBargeInThresholdDb;
 
   static const _tickMs = 80;
+  static const _voiceProtocol = '4.0';
+  static const _sampleRate = 16000;
+  static const _channels = 1;
   static const _uuid = Uuid();
 
   WebSocketChannel? _channel;
+  StreamSubscription<dynamic>? _socketSub;
+  Completer<void>? _readyCompleter;
   final PcmStreamRecorder _recorder = PcmStreamRecorder();
   AudioPlaybackQueue? _playback;
   Timer? _vadTicker;
@@ -60,12 +57,13 @@ class LiveVoiceSession {
   String? _serverTurnId;
   bool _active = false;
   bool _inSegment = false;
-  int _silenceAccumMs = 0;
-  int _segmentStartedAt = 0;
-  int _dynamicSilenceMs = 800;
   bool _speaking = false;
+  bool _vadTickRunning = false;
+  bool _bargeInSent = false;
   int _bargeInAccumMs = 0;
+  int _audioSequence = 0;
   final Set<String> _playedChunks = <String>{};
+  final Set<String> _cancelledPlaybackTurns = <String>{};
   String? _activePlaybackTurnId;
   VoiceRuntimeState _runtimeState = VoiceRuntimeState.idle;
 
@@ -90,21 +88,30 @@ class LiveVoiceSession {
     await stop();
     _playback = AudioPlaybackQueue(
       onIdle: () {
+        final completedTurn = _activePlaybackTurnId ?? _serverTurnId;
+        if (completedTurn != null) {
+          _channel?.sink.add(
+            jsonEncode({'type': 'playback_complete', 'turn_id': completedTurn}),
+          );
+        }
         _speaking = false;
         _activePlaybackTurnId = null;
+        _serverTurnId = null;
       },
     );
     _channel = WebSocketChannel.connect(Uri.parse(AppConfig.wsUrl(token)));
     _active = true;
-    _dynamicSilenceMs = silenceMs;
     _setState(VoiceRuntimeState.reconnecting);
+    _readyCompleter = Completer<void>();
 
-    _channel!.stream.listen(
+    _socketSub = _channel!.stream.listen(
       _onWsMessage,
-      onDone: () {
-        _active = false;
-      },
+      onError: _onSocketError,
+      onDone: _onSocketDone,
+      cancelOnError: true,
     );
+
+    await _readyCompleter!.future.timeout(const Duration(seconds: 30));
 
     _recorder.onPcm = _onPcmFrame;
     await _recorder.start();
@@ -123,16 +130,23 @@ class LiveVoiceSession {
       _channel?.sink.add(jsonEncode({'type': 'end'}));
     } catch (_) {}
     await _channel?.sink.close();
+    await _socketSub?.cancel();
+    _socketSub = null;
     _channel = null;
+    _readyCompleter = null;
     await _recorder.stop();
     await _playback?.dispose();
     _playback = null;
     sessionId = null;
     _currentTurnId = null;
+    _serverTurnId = null;
     _inSegment = false;
     _speaking = false;
     _bargeInAccumMs = 0;
+    _bargeInSent = false;
+    _audioSequence = 0;
     _playedChunks.clear();
+    _cancelledPlaybackTurns.clear();
     _activePlaybackTurnId = null;
     _setState(VoiceRuntimeState.idle);
   }
@@ -144,15 +158,16 @@ class LiveVoiceSession {
   }
 
   void sendInterrupt() {
-    final turnId = _serverTurnId;
+    final turnId = _serverTurnId ?? _activePlaybackTurnId;
     if (turnId != null) {
+      _cancelledPlaybackTurns.add(turnId);
       _channel?.sink.add(jsonEncode({'type': 'interrupt', 'turn_id': turnId}));
     } else {
       _channel?.sink.add(jsonEncode({'type': 'interrupt', 'turn_id': 'all'}));
     }
     unawaited(_playback?.flush());
     _speaking = false;
-    _currentTurnId = _uuid.v4();
+    _currentTurnId = null;
     _serverTurnId = null;
     _bargeInAccumMs = 0;
     _playedChunks.clear();
@@ -180,12 +195,20 @@ class LiveVoiceSession {
 
   void _onPcmFrame(Uint8List bytes) {
     if (!_active || _channel == null) return;
-    if (!_inSegment) return;
-    final turnId = _currentTurnId ??= _uuid.v4();
+    _sendAudioFrame(bytes);
+  }
+
+  void _sendAudioFrame(Uint8List bytes) {
+    if (!_active || _channel == null || bytes.isEmpty) return;
     _channel!.sink.add(
       jsonEncode({
         'type': 'audio_frame',
-        'turn_id': turnId,
+        'voice_protocol': _voiceProtocol,
+        'turn_id': 'stream',
+        'sequence': _audioSequence++,
+        'encoding': 'pcm_s16le',
+        'sample_rate': _sampleRate,
+        'channels': _channels,
         'data': base64Encode(bytes),
       }),
     );
@@ -195,18 +218,60 @@ class LiveVoiceSession {
     final msg = jsonDecode(data as String) as Map<String, dynamic>;
     final type = msg['type'] as String?;
     if (type == 'session_started') {
+      final protocol = msg['voice_protocol']?.toString();
+      if (protocol != _voiceProtocol) {
+        final error = StateError(
+          'Unsupported voice protocol ${protocol ?? "missing"}; expected $_voiceProtocol',
+        );
+        if (!(_readyCompleter?.isCompleted ?? true)) {
+          _readyCompleter!.completeError(error);
+        }
+        unawaited(stop());
+        return;
+      }
       sessionId = msg['session_id'] as String?;
+      if (!(_readyCompleter?.isCompleted ?? true)) {
+        _readyCompleter!.complete();
+      }
     }
     if (type == 'state') {
       final s = msg['state'] as String?;
       _speaking = s == 'speaking';
       if (s == 'thinking') _setState(VoiceRuntimeState.thinking);
       if (s == 'speaking') _setState(VoiceRuntimeState.speaking);
-      if (s == 'listening') _setState(VoiceRuntimeState.listening);
+      if (s == 'listening') {
+        _setState(
+          _inSegment
+              ? VoiceRuntimeState.userSpeaking
+              : VoiceRuntimeState.listening,
+          turnId: _currentTurnId,
+        );
+      }
+    }
+    if (type == 'speech_detected') {
+      _currentTurnId = msg['turn_id']?.toString();
+      _inSegment = true;
+      _bargeInSent = false;
+      _setState(VoiceRuntimeState.userSpeaking, turnId: _currentTurnId);
+      onSpeechStart?.call();
+    }
+    if (type == 'thinking_pause' || type == 'speech_resumed') {
+      _setState(VoiceRuntimeState.userSpeaking, turnId: _currentTurnId);
+    }
+    if (type == 'endpoint_detected') {
+      _inSegment = false;
+      _bargeInSent = false;
+      _setState(VoiceRuntimeState.thinking, turnId: _currentTurnId);
+      _currentTurnId = null;
     }
     if (type == 'tts_chunk') {
+      _bargeInSent = false;
       _serverTurnId = msg['turn_id'] as String? ?? _serverTurnId;
       final turnId = msg['turn_id']?.toString() ?? '';
+      if (_cancelledPlaybackTurns.contains(turnId)) {
+        onMessage(msg);
+        return;
+      }
       final chunkIndex = msg['chunk_index'] is int
           ? msg['chunk_index'] as int
           : int.tryParse(msg['chunk_index']?.toString() ?? '');
@@ -236,26 +301,63 @@ class LiveVoiceSession {
       }
     }
     if (type == 'turn_cancelled') {
+      final cancelledTurnId = msg['turn_id']?.toString();
+      if (cancelledTurnId != null && cancelledTurnId != 'all') {
+        _cancelledPlaybackTurns.add(cancelledTurnId);
+      } else if (_serverTurnId != null) {
+        _cancelledPlaybackTurns.add(_serverTurnId!);
+      }
       unawaited(_playback?.flush());
       _speaking = false;
-      _currentTurnId = null;
       _serverTurnId = null;
       _bargeInAccumMs = 0;
       _playedChunks.clear();
       _activePlaybackTurnId = null;
-      _setState(VoiceRuntimeState.cancelled);
+      if (!_inSegment) {
+        _currentTurnId = null;
+        _setState(VoiceRuntimeState.cancelled);
+      } else {
+        _setState(VoiceRuntimeState.userSpeaking, turnId: _currentTurnId);
+      }
     }
     if (type == 'turn_complete') {
       if (!(_playback?.isPlaying ?? false)) {
         _speaking = false;
       }
-      _currentTurnId = null;
-      _serverTurnId = null;
+      if (!_inSegment) {
+        _currentTurnId = null;
+      }
       if (!(_playback?.isPlaying ?? false)) {
+        _serverTurnId = null;
+      }
+      if (!_inSegment && !(_playback?.isPlaying ?? false)) {
         _setState(VoiceRuntimeState.listening);
       }
     }
     onMessage(msg);
+  }
+
+  void _onSocketError(Object error, [StackTrace? stackTrace]) {
+    _failSocket('Live voice connection failed: $error');
+  }
+
+  void _onSocketDone() {
+    if (_active) {
+      _failSocket('Live voice connection closed.');
+    }
+  }
+
+  void _failSocket(String message) {
+    if (!(_readyCompleter?.isCompleted ?? true)) {
+      _readyCompleter!.completeError(StateError(message));
+    }
+    _active = false;
+    _vadTicker?.cancel();
+    _vadTicker = null;
+    unawaited(_recorder.stop());
+    unawaited(_playback?.flush());
+    _setState(VoiceRuntimeState.failed);
+    onMessage({'type': 'state', 'state': 'failed', 'message': message});
   }
 
   Future<void> _enqueueTurnAudio({
@@ -265,90 +367,53 @@ class LiveVoiceSession {
     int? chunkIndex,
   }) async {
     final playback = _playback;
-    if (playback == null) return;
+    if (playback == null || _cancelledPlaybackTurns.contains(turnId)) return;
     if (_activePlaybackTurnId != null && _activePlaybackTurnId != turnId) {
       await playback.flush();
       _playedChunks.clear();
     }
     _activePlaybackTurnId = turnId;
+    if (_cancelledPlaybackTurns.contains(turnId)) return;
     await playback.enqueue(bytes: bytes, mime: mime, chunkIndex: chunkIndex);
   }
 
   Future<void> _vadTick() async {
-    if (!_active) return;
-    final amp = await _recorder.getAmplitude();
+    if (!_active || _vadTickRunning) return;
+    _vadTickRunning = true;
+    try {
+      await _runVadTick();
+    } finally {
+      _vadTickRunning = false;
+    }
+  }
+
+  Future<void> _runVadTick() async {
     final aiSpeaking =
         _speaking ||
         (_playback?.isPlaying ?? false) ||
         (isSpeakingForVad?.call() ?? false);
-    final threshold = aiSpeaking ? thresholdDbSpeaking : thresholdDb;
-    var speaking = amp.current > threshold;
-    if (aiSpeaking) {
-      if (amp.current > immediateBargeInThresholdDb) {
-        developer.log(
-          'barge_in_immediate db=${amp.current.toStringAsFixed(1)}',
-          name: 'aipal.voice',
-        );
-        if (!_inSegment) {
-          sendInterrupt();
-          _startSpeechSegment();
-        }
-        return;
-      }
-      if (amp.current > bargeInThresholdDb) {
-        _bargeInAccumMs += _tickMs;
-      } else {
-        _bargeInAccumMs = 0;
-      }
-      speaking = _bargeInAccumMs >= _tickMs;
+    if (!aiSpeaking || _bargeInSent) {
+      _bargeInAccumMs = 0;
+      return;
+    }
+    final amp = await _recorder.getAmplitude();
+    if (amp.current > immediateBargeInThresholdDb) {
+      developer.log(
+        'barge_in_immediate db=${amp.current.toStringAsFixed(1)}',
+        name: 'aipal.voice',
+      );
+      _bargeInSent = true;
+      sendInterrupt();
+      return;
+    }
+    if (amp.current > bargeInThresholdDb) {
+      _bargeInAccumMs += _tickMs;
     } else {
       _bargeInAccumMs = 0;
     }
-
-    if (speaking) {
-      _silenceAccumMs = 0;
-      if (!_inSegment) {
-        final wasSpeaking = _speaking || (_playback?.isPlaying ?? false);
-        if (wasSpeaking) {
-          sendInterrupt();
-        }
-        _startSpeechSegment();
-      }
-    } else if (_inSegment) {
-      _silenceAccumMs += _tickMs;
+    if (_bargeInAccumMs >= _tickMs * 2) {
+      _bargeInSent = true;
+      sendInterrupt();
     }
-
-    if (_inSegment) {
-      final elapsed = DateTime.now().millisecondsSinceEpoch - _segmentStartedAt;
-      if (_silenceAccumMs >= _dynamicSilenceMs || elapsed >= maxSegmentMs) {
-        await _endSegment();
-      }
-    }
-  }
-
-  void _startSpeechSegment() {
-    _inSegment = true;
-    _silenceAccumMs = 0;
-    _segmentStartedAt = DateTime.now().millisecondsSinceEpoch;
-    _currentTurnId ??= _uuid.v4();
-    _setState(VoiceRuntimeState.userSpeaking, turnId: _currentTurnId);
-    _channel?.sink.add(
-      jsonEncode({'type': 'speech_start', 'turn_id': _currentTurnId}),
-    );
-    onSpeechStart?.call();
-  }
-
-  Future<void> _endSegment() async {
-    if (!_inSegment) return;
-    _inSegment = false;
-    _silenceAccumMs = 0;
-    final turnId = _currentTurnId;
-    if (turnId != null) {
-      _channel?.sink.add(jsonEncode({'type': 'speech_end', 'turn_id': turnId}));
-    }
-    _setState(VoiceRuntimeState.thinking, turnId: turnId);
-    _currentTurnId = null;
-    final elapsed = DateTime.now().millisecondsSinceEpoch - _segmentStartedAt;
-    _dynamicSilenceMs = max(1400, min(2800, (elapsed * 0.28).round()));
   }
 }

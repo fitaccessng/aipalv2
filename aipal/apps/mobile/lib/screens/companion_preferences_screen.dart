@@ -4,8 +4,8 @@ import 'package:provider/provider.dart';
 import '../providers/app_state.dart';
 import 'home_shell.dart';
 
-const _purple = Color(0xFF6F5081);
-const _teal = Color(0xFF326667);
+const _brandGreen = Color(0xFF003B2B);
+const _teal = Color(0xFF003B2B);
 
 class CompanionPreferencesScreen extends StatefulWidget {
   const CompanionPreferencesScreen({super.key});
@@ -101,7 +101,7 @@ class _CompanionPreferencesScreenState
                       style: TextStyle(
                         fontSize: 28,
                         fontWeight: FontWeight.w800,
-                        color: _purple,
+                        color: _brandGreen,
                       ),
                     ),
                     const SizedBox(height: 8),

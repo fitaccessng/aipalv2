@@ -54,7 +54,7 @@ class _LifeMapScreenState extends State<LifeMapScreen> {
                     .toList();
                 return RefreshIndicator(
                   onRefresh: _refresh,
-                  color: const Color(0xFF326667),
+                  color: const Color(0xFF003B2B),
                   child: CustomScrollView(
                     physics: const AlwaysScrollableScrollPhysics(),
                     slivers: [
@@ -261,7 +261,7 @@ class _LifeMapAtmosphere extends StatelessWidget {
         Positioned(
           top: -120,
           right: -80,
-          child: _BlurBlob(color: Color(0x336F5081), size: 260),
+          child: _BlurBlob(color: Color(0x33FFC815), size: 260),
         ),
         Positioned(
           bottom: -90,
@@ -295,7 +295,7 @@ class _HeroCard extends StatelessWidget {
             children: [
               _IconBubble(
                 icon: Icons.auto_awesome_mosaic_rounded,
-                color: Color(0xFF6F5081),
+                color: Color(0xFFFFC815),
               ),
               SizedBox(width: 14),
               Expanded(
@@ -347,7 +347,7 @@ class _SparseNote extends StatelessWidget {
       padding: EdgeInsets.all(18),
       child: Row(
         children: [
-          Icon(Icons.info_outline_rounded, color: Color(0xFF326667)),
+          Icon(Icons.info_outline_rounded, color: Color(0xFF003B2B)),
           SizedBox(width: 12),
           Expanded(
             child: Text(
@@ -382,7 +382,7 @@ class _BrainBriefCard extends StatelessWidget {
                   height: 18,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: Color(0xFF326667),
+                    color: Color(0xFF003B2B),
                   ),
                 ),
                 SizedBox(width: 12),
@@ -406,7 +406,7 @@ class _BrainBriefCard extends StatelessWidget {
             children: [
               const _IconBubble(
                 icon: Icons.psychology_alt_rounded,
-                color: Color(0xFF6F5081),
+                color: Color(0xFFFFC815),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -472,7 +472,7 @@ class _LifeAreaCard extends StatelessWidget {
                   ),
                 ),
               ),
-              const Icon(Icons.chevron_right_rounded, color: Color(0xFF6F5081)),
+              const Icon(Icons.chevron_right_rounded, color: Color(0xFFFFC815)),
             ],
           ),
           const SizedBox(height: 18),
@@ -482,14 +482,14 @@ class _LifeAreaCard extends StatelessWidget {
               value: progress / 100,
               minHeight: 9,
               backgroundColor: const Color(0x22326667),
-              color: const Color(0xFF326667),
+              color: const Color(0xFF003B2B),
             ),
           ),
           const SizedBox(height: 10),
           Text(
             '${progress.round()}% activity signal',
             style: const TextStyle(
-              color: Color(0xFF6F5081),
+              color: Color(0xFFFFC815),
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -556,7 +556,7 @@ class _DetailHeader extends StatelessWidget {
               value: progress / 100,
               minHeight: 10,
               backgroundColor: const Color(0x22326667),
-              color: const Color(0xFF326667),
+              color: const Color(0xFF003B2B),
             ),
           ),
           const SizedBox(height: 14),
@@ -624,7 +624,7 @@ class _DetailSection extends StatelessWidget {
                       const Icon(
                         Icons.check_circle_outline_rounded,
                         size: 18,
-                        color: Color(0xFF326667),
+                        color: Color(0xFF003B2B),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
@@ -695,7 +695,7 @@ class _GlassCard extends StatelessWidget {
 }
 
 class _IconBubble extends StatelessWidget {
-  const _IconBubble({required this.icon, this.color = const Color(0xFF326667)});
+  const _IconBubble({required this.icon, this.color = const Color(0xFF003B2B)});
 
   final IconData icon;
   final Color color;
@@ -731,7 +731,7 @@ class _MetricPill extends StatelessWidget {
       child: Text(
         label,
         style: const TextStyle(
-          color: Color(0xFF326667),
+          color: Color(0xFF003B2B),
           fontWeight: FontWeight.w700,
           fontSize: 12,
         ),
@@ -746,7 +746,7 @@ class _LoadingLifeMap extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Center(
-      child: CircularProgressIndicator(color: Color(0xFF326667)),
+      child: CircularProgressIndicator(color: Color(0xFF003B2B)),
     );
   }
 }
@@ -767,7 +767,7 @@ class _ErrorState extends StatelessWidget {
             children: [
               const Icon(
                 Icons.error_outline_rounded,
-                color: Color(0xFF6F5081),
+                color: Color(0xFFFFC815),
                 size: 34,
               ),
               const SizedBox(height: 12),
@@ -788,7 +788,7 @@ class _ErrorState extends StatelessWidget {
               const SizedBox(height: 16),
               FilledButton(
                 style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF326667),
+                  backgroundColor: const Color(0xFF003B2B),
                 ),
                 onPressed: onRetry,
                 child: const Text('Retry'),

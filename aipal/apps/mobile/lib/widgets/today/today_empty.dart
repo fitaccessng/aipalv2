@@ -21,7 +21,9 @@ class TodayEmpty extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.62),
                   borderRadius: BorderRadius.circular(34),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.88)),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.88),
+                  ),
                   boxShadow: [
                     BoxShadow(
                       color: const Color(0xFF1A1F2C).withValues(alpha: 0.05),
@@ -41,15 +43,13 @@ class TodayEmpty extends StatelessWidget {
                         gradient: const LinearGradient(
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
-                          colors: [
-                            Color(0xFF6F5081),
-                            Color(0xFF326667),
-                          ],
+                          colors: [Color(0xFFFFC815), Color(0xFF003B2B)],
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: const Color(0xFF6F5081)
-                                .withValues(alpha: 0.18),
+                            color: const Color(
+                              0xFFFFC815,
+                            ).withValues(alpha: 0.18),
                             blurRadius: 26,
                             offset: const Offset(0, 12),
                           ),
@@ -91,7 +91,7 @@ class TodayEmpty extends StatelessWidget {
                         icon: const Icon(Icons.graphic_eq_rounded),
                         label: const Text('Open Companion'),
                         style: FilledButton.styleFrom(
-                          backgroundColor: const Color(0xFF6F5081),
+                          backgroundColor: const Color(0xFFFFC815),
                           foregroundColor: Colors.white,
                           minimumSize: const Size.fromHeight(54),
                           shape: const StadiumBorder(),

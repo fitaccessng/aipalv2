@@ -2,14 +2,13 @@ from __future__ import annotations
 
 import re
 from collections import defaultdict
-from dataclasses import dataclass
 import asyncio
 from datetime import UTC, datetime, timedelta
 from difflib import SequenceMatcher
 from collections import Counter
 from uuid import UUID
 
-from sqlalchemy import and_, delete, func, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..config import get_settings
@@ -578,7 +577,7 @@ def _build_candidate(
     elif memory_type == "milestone":
         importance = 7
         follow_up_at = datetime.now(UTC) + timedelta(days=7)
-        follow_up_prompt = f"What did that milestone lead to?"
+        follow_up_prompt = "What did that milestone lead to?"
     elif memory_type == "emotional_pattern":
         importance = 6
         follow_up_at = datetime.now(UTC) + timedelta(days=4)
@@ -825,6 +824,11 @@ async def create_memory(
     db.add(memory)
     await db.commit()
     await db.refresh(memory)
+    from .memory_manager import memory_manager
+    if memory.approval_status == "approved" and not memory.paused and (
+        memory.memory_scope != "temporary" or memory.expires_at is None or _as_utc(memory.expires_at) > datetime.now(UTC)
+    ):
+        await memory_manager.index_row(db, memory)
     await record_audit(
         db,
         user_id,
@@ -849,9 +853,27 @@ async def search_memories(
     mode: str | None = None,
     emotion: str | None = None,
 ) -> list[Memory]:
-    result = await db.execute(select(Memory).where(Memory.user_id == user_id, _memory_visibility_condition(include_pending=False)))
-    rows = list(result.scalars().all())
     query_vec = embed_text(query)
+    from .memory_manager import memory_manager
+
+    semantic = await memory_manager.retrieve_query(
+        db, user_id, query, limit=max(limit * 4, 32)
+    )
+    memory_ids = [
+        UUID(str(item["id"]))
+        for item in semantic["items"]
+        if item.get("source_type") == "memory"
+    ]
+    if not memory_ids:
+        return []
+    result = await db.execute(
+        select(Memory).where(
+            Memory.user_id == user_id,
+            Memory.id.in_(memory_ids),
+            _memory_visibility_condition(include_pending=False),
+        )
+    )
+    rows = list(result.scalars().all())
     query_tokens = _tokenize(query)
     summary_tokens = _tokenize(recent_summary or "")
     goal_tokens = set().union(*(_tokenize(title) for title in (goal_titles or []))) if goal_titles else set()
@@ -932,6 +954,13 @@ async def update_memory(db: AsyncSession, user_id: UUID, memory_id: UUID, data: 
         memory.expires_at = datetime.now(UTC) + timedelta(days=_TEMPORARY_MEMORY_DEFAULT_DAYS)
     await db.commit()
     await db.refresh(memory)
+    from .memory_manager import memory_manager
+    if memory.approval_status == "approved" and not memory.paused and (
+        memory.memory_scope != "temporary" or memory.expires_at is None or _as_utc(memory.expires_at) > datetime.now(UTC)
+    ):
+        await memory_manager.index_row(db, memory)
+    else:
+        await memory_manager.delete_source(db, user_id, "memory", str(memory.id))
     await record_audit(
         db,
         user_id,
@@ -951,6 +980,8 @@ async def delete_memory(db: AsyncSession, user_id: UUID, memory_id: UUID) -> boo
         return False
     await db.delete(memory)
     await db.commit()
+    from .memory_manager import memory_manager
+    await memory_manager.delete_source(db, user_id, "memory", str(memory_id))
     await record_audit(db, user_id, "memory.delete", "memory", str(memory_id))
     try:
         from .knowledge_graph_service import unlink_memory_links

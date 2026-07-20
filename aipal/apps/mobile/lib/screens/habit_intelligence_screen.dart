@@ -4,14 +4,15 @@ import 'package:provider/provider.dart';
 import '../providers/app_state.dart';
 import 'home_shell.dart';
 
-const _purple = Color(0xFF6F5081);
-const _teal = Color(0xFF326667);
+const _brandGreen = Color(0xFF003B2B);
+const _teal = Color(0xFF003B2B);
 
 class HabitIntelligenceScreen extends StatefulWidget {
   const HabitIntelligenceScreen({super.key});
 
   @override
-  State<HabitIntelligenceScreen> createState() => _HabitIntelligenceScreenState();
+  State<HabitIntelligenceScreen> createState() =>
+      _HabitIntelligenceScreenState();
 }
 
 class _HabitIntelligenceScreenState extends State<HabitIntelligenceScreen> {
@@ -35,7 +36,10 @@ class _HabitIntelligenceScreenState extends State<HabitIntelligenceScreen> {
 
   Future<Map<String, dynamic>> _load() async {
     final api = context.read<AppState>().api;
-    final results = await Future.wait([api.listHabits(), api.getHabitSummary()]);
+    final results = await Future.wait([
+      api.listHabits(),
+      api.getHabitSummary(),
+    ]);
     return {
       'habits': results[0] as List<dynamic>,
       'summary': results[1] as Map<String, dynamic>,
@@ -54,7 +58,8 @@ class _HabitIntelligenceScreenState extends State<HabitIntelligenceScreen> {
     final api = context.read<AppState>().api;
     await api.createHabit({
       'name': name,
-      if (_lifeAreaController.text.trim().isNotEmpty) 'life_area': _lifeAreaController.text.trim(),
+      if (_lifeAreaController.text.trim().isNotEmpty)
+        'life_area': _lifeAreaController.text.trim(),
       'frequency': _frequency,
       'target_count': 1,
     });
@@ -88,10 +93,11 @@ class _HabitIntelligenceScreenState extends State<HabitIntelligenceScreen> {
         child: FutureBuilder<Map<String, dynamic>>(
           future: _future,
           builder: (context, snapshot) {
-            final habits = (snapshot.data?['habits'] as List<dynamic>? ?? const [])
-                .whereType<Map>()
-                .map((item) => item.cast<String, dynamic>())
-                .toList();
+            final habits =
+                (snapshot.data?['habits'] as List<dynamic>? ?? const [])
+                    .whereType<Map>()
+                    .map((item) => item.cast<String, dynamic>())
+                    .toList();
             final summary = snapshot.data?['summary'] as Map<String, dynamic>?;
 
             return ListView(
@@ -101,29 +107,63 @@ class _HabitIntelligenceScreenState extends State<HabitIntelligenceScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Habit intelligence', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: _purple)),
+                      const Text(
+                        'Habit intelligence',
+                        style: TextStyle(
+                          fontSize: 28,
+                          fontWeight: FontWeight.w800,
+                          color: _brandGreen,
+                        ),
+                      ),
                       const SizedBox(height: 8),
-                      const Text('Add habits only when they matter. Keep it supportive, not noisy.'),
+                      const Text(
+                        'Add habits only when they matter. Keep it supportive, not noisy.',
+                      ),
                       const SizedBox(height: 16),
-                      TextField(controller: _nameController, decoration: const InputDecoration(labelText: 'Habit name')),
+                      TextField(
+                        controller: _nameController,
+                        decoration: const InputDecoration(
+                          labelText: 'Habit name',
+                        ),
+                      ),
                       const SizedBox(height: 12),
-                      TextField(controller: _lifeAreaController, decoration: const InputDecoration(labelText: 'Life area (optional)')),
+                      TextField(
+                        controller: _lifeAreaController,
+                        decoration: const InputDecoration(
+                          labelText: 'Life area (optional)',
+                        ),
+                      ),
                       const SizedBox(height: 12),
                       DropdownButtonFormField<String>(
                         initialValue: _frequency,
-                        decoration: const InputDecoration(labelText: 'Frequency'),
+                        decoration: const InputDecoration(
+                          labelText: 'Frequency',
+                        ),
                         items: const [
-                          DropdownMenuItem(value: 'daily', child: Text('Daily')),
-                          DropdownMenuItem(value: 'weekly', child: Text('Weekly')),
-                          DropdownMenuItem(value: 'custom', child: Text('Custom')),
+                          DropdownMenuItem(
+                            value: 'daily',
+                            child: Text('Daily'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'weekly',
+                            child: Text('Weekly'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'custom',
+                            child: Text('Custom'),
+                          ),
                         ],
-                        onChanged: (value) => setState(() => _frequency = value ?? 'daily'),
+                        onChanged: (value) =>
+                            setState(() => _frequency = value ?? 'daily'),
                       ),
                       const SizedBox(height: 16),
                       Align(
                         alignment: Alignment.centerRight,
                         child: FilledButton(
-                          style: FilledButton.styleFrom(backgroundColor: _teal, foregroundColor: Colors.white),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: _teal,
+                            foregroundColor: Colors.white,
+                          ),
                           onPressed: _create,
                           child: const Text('Create habit'),
                         ),
@@ -137,7 +177,14 @@ class _HabitIntelligenceScreenState extends State<HabitIntelligenceScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Summary', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: _purple)),
+                        const Text(
+                          'Summary',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: _brandGreen,
+                          ),
+                        ),
                         const SizedBox(height: 8),
                         Text(summary['suggestions']?.toString() ?? ''),
                       ],
@@ -149,7 +196,14 @@ class _HabitIntelligenceScreenState extends State<HabitIntelligenceScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Tracked habits', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: _purple)),
+                      const Text(
+                        'Tracked habits',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: _brandGreen,
+                        ),
+                      ),
                       const SizedBox(height: 12),
                       if (habits.isEmpty)
                         const Text('No habits yet.')
@@ -160,7 +214,8 @@ class _HabitIntelligenceScreenState extends State<HabitIntelligenceScreen> {
                               padding: const EdgeInsets.only(bottom: 10),
                               child: _HabitRow(
                                 habit: habit,
-                                onLog: () => _logHabit(habit['id']?.toString() ?? ''),
+                                onLog: () =>
+                                    _logHabit(habit['id']?.toString() ?? ''),
                               ),
                             );
                           }).toList(),
@@ -183,14 +238,14 @@ class _GlassPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.72),
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.75)),
-        ),
-        child: child,
-      );
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: 0.72),
+      borderRadius: BorderRadius.circular(24),
+      border: Border.all(color: Colors.white.withValues(alpha: 0.75)),
+    ),
+    child: child,
+  );
 }
 
 class _HabitRow extends StatelessWidget {
@@ -212,9 +267,17 @@ class _HabitRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(habit['name']?.toString() ?? '', style: const TextStyle(fontWeight: FontWeight.w700, color: _purple)),
+                Text(
+                  habit['name']?.toString() ?? '',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: _brandGreen,
+                  ),
+                ),
                 const SizedBox(height: 4),
-                Text('${habit['frequency']?.toString() ?? ''} · ${habit['life_area']?.toString() ?? 'general'}'),
+                Text(
+                  '${habit['frequency']?.toString() ?? ''} · ${habit['life_area']?.toString() ?? 'general'}',
+                ),
               ],
             ),
           ),

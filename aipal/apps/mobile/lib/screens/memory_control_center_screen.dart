@@ -11,7 +11,8 @@ class MemoryControlCenterScreen extends StatefulWidget {
   const MemoryControlCenterScreen({super.key});
 
   @override
-  State<MemoryControlCenterScreen> createState() => _MemoryControlCenterScreenState();
+  State<MemoryControlCenterScreen> createState() =>
+      _MemoryControlCenterScreenState();
 }
 
 class _MemoryControlCenterScreenState extends State<MemoryControlCenterScreen> {
@@ -25,9 +26,11 @@ class _MemoryControlCenterScreenState extends State<MemoryControlCenterScreen> {
     _pendingFuture = _loadPendingMemories();
   }
 
-  Future<List<dynamic>> _loadMemories() => context.read<AppState>().api.listMemories();
+  Future<List<dynamic>> _loadMemories() =>
+      context.read<AppState>().api.listMemories();
 
-  Future<List<dynamic>> _loadPendingMemories() => context.read<AppState>().api.listPendingMemories();
+  Future<List<dynamic>> _loadPendingMemories() =>
+      context.read<AppState>().api.listPendingMemories();
 
   Future<void> _refresh() async {
     if (!mounted) return;
@@ -41,7 +44,8 @@ class _MemoryControlCenterScreenState extends State<MemoryControlCenterScreen> {
     final api = context.read<AppState>().api;
     final data = await api.exportMemories();
     if (!mounted) return;
-    final filename = 'aipal-memories-${DateTime.now().toIso8601String().split('T').first}.json';
+    final filename =
+        'aipal-memories-${DateTime.now().toIso8601String().split('T').first}.json';
     final jsonText = const JsonEncoder.withIndent('  ').convert(data);
     final savedPath = await saveJsonFile(filename, jsonText);
     if (!mounted) return;
@@ -62,10 +66,18 @@ class _MemoryControlCenterScreenState extends State<MemoryControlCenterScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Clear conversation history?'),
-        content: const Text('This removes the saved chat history for the account.'),
+        content: const Text(
+          'This removes the saved chat history for the account.',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Clear')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Clear'),
+          ),
         ],
       ),
     );
@@ -80,14 +92,30 @@ class _MemoryControlCenterScreenState extends State<MemoryControlCenterScreen> {
 
   Future<void> _editMemory([Map<String, dynamic>? memory]) async {
     final api = context.read<AppState>().api;
-    final titleController = TextEditingController(text: memory?['title']?.toString() ?? '');
-    final contentController = TextEditingController(text: memory?['content']?.toString() ?? '');
-    final typeController = TextEditingController(text: memory?['type']?.toString() ?? 'fact');
-    final lifeAreaController = TextEditingController(text: memory?['life_area']?.toString() ?? '');
-    final importanceController = TextEditingController(text: memory?['importance']?.toString() ?? '1');
-    final confidenceController = TextEditingController(text: memory?['confidence']?.toString() ?? '0.5');
-    final expiresAtController = TextEditingController(text: memory?['expires_at']?.toString() ?? '');
-    final reasonController = TextEditingController(text: memory?['suggested_reason']?.toString() ?? '');
+    final titleController = TextEditingController(
+      text: memory?['title']?.toString() ?? '',
+    );
+    final contentController = TextEditingController(
+      text: memory?['content']?.toString() ?? '',
+    );
+    final typeController = TextEditingController(
+      text: memory?['type']?.toString() ?? 'fact',
+    );
+    final lifeAreaController = TextEditingController(
+      text: memory?['life_area']?.toString() ?? '',
+    );
+    final importanceController = TextEditingController(
+      text: memory?['importance']?.toString() ?? '1',
+    );
+    final confidenceController = TextEditingController(
+      text: memory?['confidence']?.toString() ?? '0.5',
+    );
+    final expiresAtController = TextEditingController(
+      text: memory?['expires_at']?.toString() ?? '',
+    );
+    final reasonController = TextEditingController(
+      text: memory?['suggested_reason']?.toString() ?? '',
+    );
     var memoryScope = memory?['memory_scope']?.toString() ?? 'permanent';
     var approvalStatus = memory?['approval_status']?.toString() ?? 'approved';
     var sensitive = memory?['sensitive'] as bool? ?? false;
@@ -114,7 +142,8 @@ class _MemoryControlCenterScreenState extends State<MemoryControlCenterScreen> {
           approved: approved,
           paused: paused,
           onMemoryScopeChanged: (v) => setSheetState(() => memoryScope = v),
-          onApprovalStatusChanged: (v) => setSheetState(() => approvalStatus = v),
+          onApprovalStatusChanged: (v) =>
+              setSheetState(() => approvalStatus = v),
           onSensitiveChanged: (v) => setSheetState(() => sensitive = v),
           onApprovedChanged: (v) => setSheetState(() => approved = v),
           onPausedChanged: (v) => setSheetState(() => paused = v),
@@ -151,8 +180,14 @@ class _MemoryControlCenterScreenState extends State<MemoryControlCenterScreen> {
         title: const Text('Delete memory?'),
         content: const Text('This removes the saved memory permanently.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete'),
+          ),
         ],
       ),
     );
@@ -164,9 +199,9 @@ class _MemoryControlCenterScreenState extends State<MemoryControlCenterScreen> {
   Future<void> _togglePause(Map<String, dynamic> memory) async {
     final api = context.read<AppState>().api;
     await api.pauseMemory(
-          memory['id'].toString(),
-          paused: !(memory['paused'] as bool? ?? false),
-        );
+      memory['id'].toString(),
+      paused: !(memory['paused'] as bool? ?? false),
+    );
     await _refresh();
   }
 
@@ -200,7 +235,7 @@ class _MemoryControlCenterScreenState extends State<MemoryControlCenterScreen> {
       backgroundColor: const Color(0xFFFAF9F5),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _editMemory(),
-        backgroundColor: const Color(0xFF6F5081),
+        backgroundColor: const Color(0xFFFFC815),
         foregroundColor: Colors.white,
         child: const Icon(Icons.add_rounded),
       ),
@@ -213,7 +248,10 @@ class _MemoryControlCenterScreenState extends State<MemoryControlCenterScreen> {
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
                 child: Row(
                   children: [
-                    _HeaderButton(icon: Icons.arrow_back_rounded, onTap: () => Navigator.pop(context)),
+                    _HeaderButton(
+                      icon: Icons.arrow_back_rounded,
+                      onTap: () => Navigator.pop(context),
+                    ),
                     const SizedBox(width: 14),
                     const Expanded(
                       child: Column(
@@ -231,7 +269,10 @@ class _MemoryControlCenterScreenState extends State<MemoryControlCenterScreen> {
                           SizedBox(height: 2),
                           Text(
                             'View, review, edit, export, and manage remembered context',
-                            style: TextStyle(fontSize: 13, color: Color(0xFF575C6B)),
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: Color(0xFF575C6B),
+                            ),
                           ),
                         ],
                       ),
@@ -245,7 +286,9 @@ class _MemoryControlCenterScreenState extends State<MemoryControlCenterScreen> {
                     TextButton.icon(
                       onPressed: () {
                         Navigator.of(context).push(
-                          MaterialPageRoute(builder: (_) => const MemoryTimelineScreen()),
+                          MaterialPageRoute(
+                            builder: (_) => const MemoryTimelineScreen(),
+                          ),
                         );
                       },
                       icon: const Icon(Icons.timeline_rounded, size: 18),
@@ -262,9 +305,9 @@ class _MemoryControlCenterScreenState extends State<MemoryControlCenterScreen> {
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 20),
                 child: TabBar(
-                  labelColor: Color(0xFF6F5081),
-                  unselectedLabelColor: Color(0xFF6E6A71),
-                  indicatorColor: Color(0xFF6F5081),
+                  labelColor: Color(0xFFFFC815),
+                  unselectedLabelColor: Color(0xFF6D6655),
+                  indicatorColor: Color(0xFFFFC815),
                   tabs: [
                     Tab(text: 'All memories'),
                     Tab(text: 'Pending review'),
@@ -280,8 +323,11 @@ class _MemoryControlCenterScreenState extends State<MemoryControlCenterScreen> {
                         future: _memoriesFuture,
                         builder: (context, snapshot) {
                           final memories = snapshot.data ?? const [];
-                          if (snapshot.connectionState == ConnectionState.waiting) {
-                            return const Center(child: CircularProgressIndicator());
+                          if (snapshot.connectionState ==
+                              ConnectionState.waiting) {
+                            return const Center(
+                              child: CircularProgressIndicator(),
+                            );
                           }
                           return _MemoryList(
                             memories: memories,
@@ -301,12 +347,17 @@ class _MemoryControlCenterScreenState extends State<MemoryControlCenterScreen> {
                         future: _pendingFuture,
                         builder: (context, snapshot) {
                           final memories = snapshot.data ?? const [];
-                          if (snapshot.connectionState == ConnectionState.waiting) {
-                            return const Center(child: CircularProgressIndicator());
+                          if (snapshot.connectionState ==
+                              ConnectionState.waiting) {
+                            return const Center(
+                              child: CircularProgressIndicator(),
+                            );
                           }
                           return _MemoryList(
                             memories: memories,
-                            emptyState: const _EmptyState(text: 'No pending memories right now.'),
+                            emptyState: const _EmptyState(
+                              text: 'No pending memories right now.',
+                            ),
                             showPendingActions: true,
                             onEdit: _editMemory,
                             onDelete: _deleteMemory,
@@ -411,7 +462,9 @@ class _MemoryCard extends StatelessWidget {
     final paused = memory['paused'] as bool? ?? false;
     final sensitive = memory['sensitive'] as bool? ?? false;
     final approved = memory['user_approved'] as bool? ?? true;
-    final approvalStatus = memory['approval_status']?.toString() ?? (approved ? 'approved' : 'pending');
+    final approvalStatus =
+        memory['approval_status']?.toString() ??
+        (approved ? 'approved' : 'pending');
     final memoryScope = memory['memory_scope']?.toString() ?? 'permanent';
     final expiresAt = memory['expires_at']?.toString();
     final suggestedReason = memory['suggested_reason']?.toString();
@@ -440,21 +493,18 @@ class _MemoryCard extends StatelessWidget {
                 ),
               ),
               if (paused)
-                const _StatusChip(label: 'Paused', color: Color(0xFF326667))
+                const _StatusChip(label: 'Paused', color: Color(0xFF003B2B))
               else
-                const _StatusChip(label: 'Active', color: Color(0xFF6F5081)),
+                const _StatusChip(label: 'Active', color: Color(0xFFFFC815)),
               _StatusChip(
                 label: approvalStatus,
                 color: approvalStatus == 'approved'
-                    ? const Color(0xFF326667)
+                    ? const Color(0xFF003B2B)
                     : approvalStatus == 'pending'
-                        ? const Color(0xFF8A5A00)
-                        : const Color(0xFFBA1A1A),
+                    ? const Color(0xFF8A5A00)
+                    : const Color(0xFFBA1A1A),
               ),
-              _StatusChip(
-                label: memoryScope,
-                color: const Color(0xFF5F5B66),
-              ),
+              _StatusChip(label: memoryScope, color: const Color(0xFF5F5B66)),
             ],
           ),
           const SizedBox(height: 8),
@@ -462,32 +512,56 @@ class _MemoryCard extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
-              _StatusChip(label: memory['type']?.toString() ?? 'fact', color: const Color(0xFF1B1C1A)),
-              if (memory['life_area'] != null && memory['life_area'].toString().isNotEmpty)
-                _StatusChip(label: memory['life_area'].toString(), color: const Color(0xFF326667)),
+              _StatusChip(
+                label: memory['type']?.toString() ?? 'fact',
+                color: const Color(0xFF1B1C1A),
+              ),
+              if (memory['life_area'] != null &&
+                  memory['life_area'].toString().isNotEmpty)
+                _StatusChip(
+                  label: memory['life_area'].toString(),
+                  color: const Color(0xFF003B2B),
+                ),
               if (sensitive)
                 const _StatusChip(label: 'Sensitive', color: Color(0xFFBA1A1A)),
               if (!approved)
-                const _StatusChip(label: 'Needs approval', color: Color(0xFFBA1A1A)),
+                const _StatusChip(
+                  label: 'Needs approval',
+                  color: Color(0xFFBA1A1A),
+                ),
             ],
           ),
           const SizedBox(height: 10),
           Text(
             memory['content']?.toString() ?? '',
-            style: const TextStyle(fontSize: 13.5, height: 1.5, color: Color(0xFF4B444D)),
+            style: const TextStyle(
+              fontSize: 13.5,
+              height: 1.5,
+              color: Color(0xFF4B444D),
+            ),
           ),
           if (suggestedReason != null && suggestedReason.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(
               suggestedReason,
-              style: const TextStyle(fontSize: 12.5, height: 1.4, color: Color(0xFF575C6B)),
+              style: const TextStyle(
+                fontSize: 12.5,
+                height: 1.4,
+                color: Color(0xFF575C6B),
+              ),
             ),
           ],
           if (expiresAt != null && expiresAt.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(
-              memoryScope == 'temporary' ? 'Expires: $expiresAt' : 'Expires: $expiresAt',
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF326667)),
+              memoryScope == 'temporary'
+                  ? 'Expires: $expiresAt'
+                  : 'Expires: $expiresAt',
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF003B2B),
+              ),
             ),
           ],
           const SizedBox(height: 14),
@@ -506,9 +580,15 @@ class _MemoryCard extends StatelessWidget {
                   child: const Text('Reject'),
                 ),
               OutlinedButton(onPressed: onEdit, child: const Text('Edit')),
-              OutlinedButton(onPressed: onPause, child: Text(paused ? 'Resume' : 'Pause')),
+              OutlinedButton(
+                onPressed: onPause,
+                child: Text(paused ? 'Resume' : 'Pause'),
+              ),
               if (!showPendingActions)
-                FilledButton.tonal(onPressed: onDelete, child: const Text('Delete')),
+                FilledButton.tonal(
+                  onPressed: onDelete,
+                  child: const Text('Delete'),
+                ),
               if (!showPendingActions && memoryScope == 'permanent')
                 OutlinedButton(
                   onPressed: () => onMakeTemporary(),
@@ -571,7 +651,11 @@ class _MemoryEditorSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom + 16, left: 16, right: 16),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+        left: 16,
+        right: 16,
+      ),
       child: Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
@@ -586,21 +670,42 @@ class _MemoryEditorSheet extends StatelessWidget {
             const SizedBox(height: 18),
             _Field(controller: titleController, label: 'Title'),
             const SizedBox(height: 12),
-            _Field(controller: contentController, label: 'Content', maxLines: 4),
+            _Field(
+              controller: contentController,
+              label: 'Content',
+              maxLines: 4,
+            ),
             const SizedBox(height: 12),
             Row(
               children: [
-                Expanded(child: _Field(controller: typeController, label: 'Type')),
+                Expanded(
+                  child: _Field(controller: typeController, label: 'Type'),
+                ),
                 const SizedBox(width: 12),
-                Expanded(child: _Field(controller: lifeAreaController, label: 'Life area')),
+                Expanded(
+                  child: _Field(
+                    controller: lifeAreaController,
+                    label: 'Life area',
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 12),
             Row(
               children: [
-                Expanded(child: _Field(controller: importanceController, label: 'Importance')),
+                Expanded(
+                  child: _Field(
+                    controller: importanceController,
+                    label: 'Importance',
+                  ),
+                ),
                 const SizedBox(width: 12),
-                Expanded(child: _Field(controller: confidenceController, label: 'Confidence')),
+                Expanded(
+                  child: _Field(
+                    controller: confidenceController,
+                    label: 'Confidence',
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 10),
@@ -609,10 +714,18 @@ class _MemoryEditorSheet extends StatelessWidget {
                 Expanded(
                   child: DropdownButtonFormField<String>(
                     initialValue: memoryScope,
-                    decoration: const InputDecoration(labelText: 'Memory scope'),
+                    decoration: const InputDecoration(
+                      labelText: 'Memory scope',
+                    ),
                     items: const [
-                      DropdownMenuItem(value: 'permanent', child: Text('Permanent')),
-                      DropdownMenuItem(value: 'temporary', child: Text('Temporary')),
+                      DropdownMenuItem(
+                        value: 'permanent',
+                        child: Text('Permanent'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'temporary',
+                        child: Text('Temporary'),
+                      ),
                     ],
                     onChanged: (value) {
                       if (value != null) onMemoryScopeChanged(value);
@@ -620,11 +733,20 @@ class _MemoryEditorSheet extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 12),
-                Expanded(child: _Field(controller: expiresAtController, label: 'Expires at (ISO)')),
+                Expanded(
+                  child: _Field(
+                    controller: expiresAtController,
+                    label: 'Expires at (ISO)',
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 12),
-            _Field(controller: reasonController, label: 'Suggested reason', maxLines: 2),
+            _Field(
+              controller: reasonController,
+              label: 'Suggested reason',
+              maxLines: 2,
+            ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               initialValue: approvalStatus,
@@ -663,22 +785,22 @@ class _MemoryEditorSheet extends StatelessWidget {
               width: double.infinity,
               child: FilledButton(
                 onPressed: () {
-                  Navigator.pop(
-                    context,
-                    {
-                      'title': titleController.text.trim(),
-                      'content': contentController.text.trim(),
-                      'type': typeController.text.trim(),
-                      'life_area': lifeAreaController.text.trim(),
-                      'importance': int.tryParse(importanceController.text.trim()) ?? 1,
-                      'confidence': double.tryParse(confidenceController.text.trim()) ?? 0.5,
-                      'expires_at': expiresAtController.text.trim(),
-                      'suggested_reason': reasonController.text.trim(),
-                      'sensitive': sensitive,
-                      'user_approved': approved,
-                      'paused': paused,
-                    },
-                  );
+                  Navigator.pop(context, {
+                    'title': titleController.text.trim(),
+                    'content': contentController.text.trim(),
+                    'type': typeController.text.trim(),
+                    'life_area': lifeAreaController.text.trim(),
+                    'importance':
+                        int.tryParse(importanceController.text.trim()) ?? 1,
+                    'confidence':
+                        double.tryParse(confidenceController.text.trim()) ??
+                        0.5,
+                    'expires_at': expiresAtController.text.trim(),
+                    'suggested_reason': reasonController.text.trim(),
+                    'sensitive': sensitive,
+                    'user_approved': approved,
+                    'paused': paused,
+                  });
                 },
                 child: const Text('Save Memory'),
               ),
@@ -726,7 +848,10 @@ class _SummaryCard extends StatelessWidget {
       ),
       child: Text(
         '$count saved memory${count == 1 ? '' : 's'}',
-        style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF1B1C1A)),
+        style: const TextStyle(
+          fontWeight: FontWeight.w700,
+          color: Color(0xFF1B1C1A),
+        ),
       ),
     );
   }
@@ -746,7 +871,14 @@ class _StatusChip extends StatelessWidget {
         color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(999),
       ),
-      child: Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: color)),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w800,
+          color: color,
+        ),
+      ),
     );
   }
 }
@@ -763,7 +895,7 @@ class _HeaderButton extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.75),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE6E1E6)),
+        border: Border.all(color: const Color(0xFFE6E1D6)),
       ),
       child: IconButton(
         icon: Icon(icon, color: const Color(0xFF1B1C1A)),
@@ -774,7 +906,10 @@ class _HeaderButton extends StatelessWidget {
 }
 
 class _EmptyState extends StatelessWidget {
-  const _EmptyState({this.text = 'No memories saved yet. AiPal will start collecting useful context as you talk.'});
+  const _EmptyState({
+    this.text =
+        'No memories saved yet. AiPal will start collecting useful context as you talk.',
+  });
 
   final String text;
   @override
@@ -787,7 +922,11 @@ class _EmptyState extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: const TextStyle(fontSize: 14, height: 1.5, color: Color(0xFF4B444D)),
+        style: const TextStyle(
+          fontSize: 14,
+          height: 1.5,
+          color: Color(0xFF4B444D),
+        ),
       ),
     );
   }
@@ -801,7 +940,7 @@ class _SheetHandle extends StatelessWidget {
       width: 48,
       height: 5,
       decoration: BoxDecoration(
-        color: const Color(0xFFCEC3CE),
+        color: const Color(0xFFE8DFAF),
         borderRadius: BorderRadius.circular(999),
       ),
     );

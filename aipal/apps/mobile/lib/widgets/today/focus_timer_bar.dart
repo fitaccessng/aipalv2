@@ -109,7 +109,7 @@ class FocusTimerBarState extends State<FocusTimerBar> {
                                 strokeWidth: 6,
                                 strokeCap: StrokeCap.round,
                                 backgroundColor: const Color(0xFFE3E2DF),
-                                color: const Color(0xFF6F5081),
+                                color: const Color(0xFFFFC815),
                               ),
                             ),
                             Column(
@@ -118,7 +118,7 @@ class FocusTimerBarState extends State<FocusTimerBar> {
                                 const Icon(
                                   Icons.timer_rounded,
                                   size: 15,
-                                  color: Color(0xFF6F5081),
+                                  color: Color(0xFFFFC815),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
@@ -153,7 +153,7 @@ class FocusTimerBarState extends State<FocusTimerBar> {
                               decoration: BoxDecoration(
                                 color: _paused
                                     ? const Color(0xFFF4F4F0)
-                                    : const Color(0xFFF4D9FF),
+                                    : const Color(0xFFFFF2B8),
                                 borderRadius: BorderRadius.circular(999),
                               ),
                               child: Text(
@@ -164,7 +164,7 @@ class FocusTimerBarState extends State<FocusTimerBar> {
                                   letterSpacing: 1.1,
                                   color: _paused
                                       ? const Color(0xFF575C6B)
-                                      : const Color(0xFF6F5081),
+                                      : const Color(0xFFFFC815),
                                 ),
                               ),
                             ),
@@ -205,7 +205,7 @@ class FocusTimerBarState extends State<FocusTimerBar> {
                       minHeight: 6,
                       backgroundColor: const Color(0xFFE3E2DF),
                       valueColor: const AlwaysStoppedAnimation<Color>(
-                        Color(0xFF6F5081),
+                        Color(0xFFFFC815),
                       ),
                     ),
                   ),
@@ -274,15 +274,13 @@ class _FocusActionButton extends StatelessWidget {
       icon: Icon(icon, size: 19),
       label: Text(label),
       style: FilledButton.styleFrom(
-        backgroundColor:
-            filled ? const Color(0xFF6F5081) : const Color(0xFFF4F4F0),
+        backgroundColor: filled
+            ? const Color(0xFFFFC815)
+            : const Color(0xFFF4F4F0),
         foregroundColor: filled ? Colors.white : const Color(0xFF1B1C1A),
         minimumSize: const Size.fromHeight(48),
         shape: const StadiumBorder(),
-        textStyle: const TextStyle(
-          fontSize: 13.5,
-          fontWeight: FontWeight.w800,
-        ),
+        textStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
       ),
     );
   }
@@ -316,11 +314,7 @@ class _FocusIconButton extends StatelessWidget {
               shape: BoxShape.circle,
               border: Border.all(color: const Color(0xFFE3E2DF)),
             ),
-            child: Icon(
-              icon,
-              size: 21,
-              color: const Color(0xFF6F5081),
-            ),
+            child: Icon(icon, size: 21, color: const Color(0xFFFFC815)),
           ),
         ),
       ),

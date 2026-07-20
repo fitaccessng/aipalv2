@@ -164,7 +164,7 @@ class _TodayScreenState extends State<TodayScreen> {
         return Scaffold(
           backgroundColor: const Color(0xFFFAF9F5),
           floatingActionButton: FloatingActionButton(
-            backgroundColor: const Color(0xFF6F5081),
+            backgroundColor: const Color(0xFFFFC815),
             foregroundColor: Colors.white,
             onPressed: _addTask,
             child: const Icon(Icons.add_rounded),
@@ -540,8 +540,8 @@ class _UpNextPremiumCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(34),
             gradient: LinearGradient(
               colors: [
-                const Color(0xFF6F5081).withValues(alpha: 0.28),
-                const Color(0xFF326667).withValues(alpha: 0.16),
+                const Color(0xFFFFC815).withValues(alpha: 0.28),
+                const Color(0xFF003B2B).withValues(alpha: 0.16),
               ],
             ),
           ),
@@ -570,7 +570,7 @@ class _UpNextPremiumCard extends StatelessWidget {
                         vertical: 7,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF4D9FF).withValues(alpha: 0.72),
+                        color: const Color(0xFFFFF2B8).withValues(alpha: 0.72),
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: const Text(
@@ -579,7 +579,7 @@ class _UpNextPremiumCard extends StatelessWidget {
                           fontSize: 11,
                           fontWeight: FontWeight.w900,
                           letterSpacing: 1.4,
-                          color: Color(0xFF6F5081),
+                          color: Color(0xFFFFC815),
                         ),
                       ),
                     ),
@@ -588,7 +588,7 @@ class _UpNextPremiumCard extends StatelessWidget {
                       label: priority,
                       color: isHigh
                           ? const Color(0xFFBA1A1A)
-                          : const Color(0xFF326667),
+                          : const Color(0xFF003B2B),
                       background: isHigh
                           ? const Color(0xFFFFDAD6)
                           : const Color(0xFFB4E9E9),
@@ -673,7 +673,7 @@ class _SoftMetaChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 17, color: const Color(0xFF6F5081)),
+          Icon(icon, size: 17, color: const Color(0xFFFFC815)),
           const SizedBox(width: 6),
           Text(
             label,
@@ -717,7 +717,7 @@ class _RoundActionButton extends StatelessWidget {
               shape: BoxShape.circle,
               border: Border.all(color: const Color(0xFFE3E2DF)),
             ),
-            child: Icon(icon, size: 21, color: const Color(0xFF6F5081)),
+            child: Icon(icon, size: 21, color: const Color(0xFFFFC815)),
           ),
         ),
       ),
@@ -949,10 +949,10 @@ class _AgendaItemTile extends StatelessWidget {
             width: 46,
             height: 46,
             decoration: BoxDecoration(
-              color: const Color(0xFF326667).withValues(alpha: 0.12),
+              color: const Color(0xFF003B2B).withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(16),
             ),
-            child: Icon(_icon(), color: const Color(0xFF326667), size: 22),
+            child: Icon(_icon(), color: const Color(0xFF003B2B), size: 22),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -1057,7 +1057,7 @@ class _AgendaMoreActions extends StatelessWidget {
       tooltip: 'More agenda actions',
       color: const Color(0xFFFAF9F5),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      icon: const Icon(Icons.more_horiz_rounded, color: Color(0xFF6F5081)),
+      icon: const Icon(Icons.more_horiz_rounded, color: Color(0xFFFFC815)),
       onSelected: (value) {
         switch (value) {
           case 'complete':
@@ -1098,18 +1098,18 @@ class _SwipeActionBackground extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 22),
       alignment: alignment,
       decoration: BoxDecoration(
-        color: const Color(0xFF326667).withValues(alpha: 0.12),
+        color: const Color(0xFF003B2B).withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(26),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: const Color(0xFF326667)),
+          Icon(icon, color: const Color(0xFF003B2B)),
           const SizedBox(width: 8),
           Text(
             label,
             style: const TextStyle(
-              color: Color(0xFF326667),
+              color: Color(0xFF003B2B),
               fontWeight: FontWeight.w900,
             ),
           ),
@@ -1150,10 +1150,10 @@ class _AgendaTimelineHeader extends StatelessWidget {
           width: 34,
           height: 34,
           decoration: BoxDecoration(
-            color: const Color(0xFF6F5081).withValues(alpha: 0.11),
+            color: const Color(0xFFFFC815).withValues(alpha: 0.11),
             borderRadius: BorderRadius.circular(14),
           ),
-          child: Icon(_icon(), size: 18, color: const Color(0xFF6F5081)),
+          child: Icon(_icon(), size: 18, color: const Color(0xFFFFC815)),
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -1172,7 +1172,7 @@ class _AgendaTimelineHeader extends StatelessWidget {
           style: const TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w900,
-            color: Color(0xFF326667),
+            color: Color(0xFF003B2B),
           ),
         ),
       ],
@@ -1326,12 +1326,12 @@ class _PremiumTaskTile extends StatelessWidget {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: completed
-                        ? const Color(0xFF6F5081)
+                        ? const Color(0xFFFFC815)
                         : Colors.transparent,
                     border: Border.all(
                       color: completed
-                          ? const Color(0xFF6F5081)
-                          : const Color(0xFF6F5081).withValues(alpha: 0.28),
+                          ? const Color(0xFFFFC815)
+                          : const Color(0xFFFFC815).withValues(alpha: 0.28),
                       width: 2,
                     ),
                   ),
@@ -1378,7 +1378,7 @@ class _PremiumTaskTile extends StatelessWidget {
                 label: priority,
                 color: isHigh
                     ? const Color(0xFFBA1A1A)
-                    : const Color(0xFF326667),
+                    : const Color(0xFF003B2B),
                 background: isHigh
                     ? const Color(0xFFFFDAD6)
                     : const Color(0xFFB4E9E9),
@@ -1444,7 +1444,7 @@ class _FocusLanesPanel extends StatelessWidget {
           _LaneBar(
             label: 'Growth',
             count: growth,
-            color: const Color(0xFF6F5081),
+            color: const Color(0xFFFFC815),
             progress: growth == 0 ? 0.08 : 0.45,
             caption: 'Deep work & progress',
           ),
@@ -1452,7 +1452,7 @@ class _FocusLanesPanel extends StatelessWidget {
           _LaneBar(
             label: 'Maintenance',
             count: maintenance,
-            color: const Color(0xFF326667),
+            color: const Color(0xFF003B2B),
             progress: maintenance == 0 ? 0.08 : 0.55,
             caption: 'Admin & housekeeping',
           ),
@@ -1460,7 +1460,7 @@ class _FocusLanesPanel extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              color: const Color(0xFFF4D9FF).withValues(alpha: 0.38),
+              color: const Color(0xFFFFF2B8).withValues(alpha: 0.38),
               borderRadius: BorderRadius.circular(24),
             ),
             child: Column(
@@ -1468,14 +1468,14 @@ class _FocusLanesPanel extends StatelessWidget {
               children: [
                 const Icon(
                   Icons.lightbulb_outline_rounded,
-                  color: Color(0xFF6F5081),
+                  color: Color(0xFFFFC815),
                 ),
                 const SizedBox(height: 10),
                 Text(
                   focusTitle,
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF6F5081),
+                    color: Color(0xFFFFC815),
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -1532,13 +1532,13 @@ class _TodayBackground extends StatelessWidget {
     final isEvening = hour >= 17 || hour < 5;
     final isMorning = hour >= 5 && hour < 12;
     final primary = isMorning
-        ? const Color(0xFF326667)
+        ? const Color(0xFF003B2B)
         : isEvening
-        ? const Color(0xFF6F5081)
+        ? const Color(0xFFFFC815)
         : const Color(0xFF4F6F8F);
     final secondary = isEvening
-        ? const Color(0xFF326667)
-        : const Color(0xFF6F5081);
+        ? const Color(0xFF003B2B)
+        : const Color(0xFFFFC815);
     return Stack(
       children: [
         Container(color: const Color(0xFFFAF9F5)),
@@ -1577,7 +1577,7 @@ class _PremiumBottomSheetShell extends StatelessWidget {
           decoration: BoxDecoration(
             color: const Color(0xFFFAF9F5),
             borderRadius: BorderRadius.circular(36),
-            border: Border.all(color: const Color(0xFFE6E1E6)),
+            border: Border.all(color: const Color(0xFFE6E1D6)),
             boxShadow: [
               BoxShadow(
                 color: const Color(0xFF1A1F2C).withValues(alpha: 0.12),
@@ -1704,7 +1704,7 @@ class _SuggestPlanSheet extends StatelessWidget {
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.72),
               borderRadius: BorderRadius.circular(28),
-              border: Border.all(color: const Color(0xFFE4DEE4)),
+              border: Border.all(color: const Color(0xFFE6E1D6)),
               boxShadow: [
                 BoxShadow(
                   color: const Color(0xFF1A1F2C).withValues(alpha: 0.03),
@@ -1809,8 +1809,8 @@ class _PremiumReviewSheet extends StatelessWidget {
             icon: const Icon(Icons.schedule_rounded),
             label: const Text('Defer Open Tasks'),
             style: OutlinedButton.styleFrom(
-              foregroundColor: const Color(0xFF6F5081),
-              side: const BorderSide(color: Color(0xFFCEC3CE)),
+              foregroundColor: const Color(0xFFFFC815),
+              side: const BorderSide(color: Color(0xFFE8DFAF)),
               minimumSize: const Size.fromHeight(52),
               shape: const StadiumBorder(),
               textStyle: const TextStyle(
@@ -1852,7 +1852,7 @@ class _PremiumInput extends StatelessWidget {
         color: Color(0xFF1B1C1A),
       ),
       decoration: InputDecoration(
-        prefixIcon: Icon(icon, color: const Color(0xFF6F5081)),
+        prefixIcon: Icon(icon, color: const Color(0xFFFFC815)),
         hintText: hint,
         hintStyle: const TextStyle(
           color: Color(0xFF1B1C1A),
@@ -1866,15 +1866,15 @@ class _PremiumInput extends StatelessWidget {
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(maxLines > 1 ? 24 : 999),
-          borderSide: const BorderSide(color: Color(0xFFD8CEDA)),
+          borderSide: const BorderSide(color: Color(0xFFE8DFAF)),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(maxLines > 1 ? 24 : 999),
-          borderSide: const BorderSide(color: Color(0xFFD8CEDA)),
+          borderSide: const BorderSide(color: Color(0xFFE8DFAF)),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(maxLines > 1 ? 24 : 999),
-          borderSide: const BorderSide(color: Color(0xFF6F5081), width: 1.8),
+          borderSide: const BorderSide(color: Color(0xFFFFC815), width: 1.8),
         ),
       ),
     );
@@ -1908,7 +1908,7 @@ class _SuggestOption extends StatelessWidget {
           decoration: BoxDecoration(
             color: const Color(0xFFFCFBF8),
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: const Color(0xFFE4DEE4)),
+            border: Border.all(color: const Color(0xFFE6E1D6)),
             boxShadow: [
               BoxShadow(
                 color: const Color(0xFF1A1F2C).withValues(alpha: 0.03),
@@ -1976,7 +1976,7 @@ class _ReviewTaskCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFFFBFAF7),
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0xFFE4DEE4)),
+        border: Border.all(color: const Color(0xFFE6E1D6)),
         boxShadow: [
           BoxShadow(
             color: const Color(0xFF1A1F2C).withValues(alpha: 0.03),
@@ -1990,7 +1990,7 @@ class _ReviewTaskCard extends StatelessWidget {
           const Icon(
             Icons.radio_button_unchecked_rounded,
             size: 18,
-            color: Color(0xFF6F5081),
+            color: Color(0xFFFFC815),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -2019,7 +2019,7 @@ class _SheetHandle extends StatelessWidget {
       width: 48,
       height: 5,
       decoration: BoxDecoration(
-        color: const Color(0xFFCEC3CE),
+        color: const Color(0xFFE8DFAF),
         borderRadius: BorderRadius.circular(999),
       ),
     );
@@ -2037,11 +2037,11 @@ class _ReviewSheetIcon extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFFF6F2EA),
         shape: BoxShape.circle,
-        border: Border.all(color: const Color(0xFFE3DCE4)),
+        border: Border.all(color: const Color(0xFFE6E1D6)),
       ),
       child: const Icon(
         Icons.history_edu_rounded,
-        color: Color(0xFF6F5081),
+        color: Color(0xFFFFC815),
         size: 26,
       ),
     );
@@ -2061,7 +2061,7 @@ class _SheetIcon extends StatelessWidget {
       decoration: const BoxDecoration(
         shape: BoxShape.circle,
         gradient: LinearGradient(
-          colors: [Color(0xFF6F5081), Color(0xFF326667)],
+          colors: [Color(0xFFFFC815), Color(0xFF003B2B)],
         ),
       ),
       child: Icon(icon, color: Colors.white, size: 26),
@@ -2080,11 +2080,11 @@ class _SuggestSheetIcon extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFFF6F2EA),
         shape: BoxShape.circle,
-        border: Border.all(color: const Color(0xFFE3DCE4)),
+        border: Border.all(color: const Color(0xFFE6E1D6)),
       ),
       child: const Icon(
         Icons.auto_awesome_rounded,
-        color: Color(0xFF6F5081),
+        color: Color(0xFFFFC815),
         size: 26,
       ),
     );
@@ -2104,9 +2104,9 @@ class _SmallOptionIcon extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFFF8F7F3),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE4DEE4)),
+        border: Border.all(color: const Color(0xFFE6E1D6)),
       ),
-      child: Icon(icon, color: const Color(0xFF6F5081), size: 22),
+      child: Icon(icon, color: const Color(0xFFFFC815), size: 22),
     );
   }
 }
@@ -2129,7 +2129,7 @@ class _PremiumSheetButton extends StatelessWidget {
       icon: Icon(icon, size: 19),
       label: Text(label, overflow: TextOverflow.ellipsis),
       style: FilledButton.styleFrom(
-        backgroundColor: const Color(0xFF6F5081),
+        backgroundColor: const Color(0xFFFFC815),
         foregroundColor: Colors.white,
         minimumSize: const Size.fromHeight(54),
         shape: const StadiumBorder(),
@@ -2177,12 +2177,12 @@ class _MiniStat extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 16, color: const Color(0xFF6F5081)),
+        Icon(icon, size: 16, color: const Color(0xFFFFC815)),
         const SizedBox(width: 6),
         Text(
           value,
           style: const TextStyle(
-            color: Color(0xFF6F5081),
+            color: Color(0xFFFFC815),
             fontWeight: FontWeight.w900,
           ),
         ),
@@ -2212,7 +2212,7 @@ class _ChipButton extends StatelessWidget {
       style: OutlinedButton.styleFrom(
         foregroundColor: const Color(0xFF1B1C1A),
         side: BorderSide(
-          color: const Color(0xFFCEC3CE).withValues(alpha: 0.62),
+          color: const Color(0xFFE8DFAF).withValues(alpha: 0.62),
         ),
         backgroundColor: const Color(0xFFF8F7F3),
         shape: const StadiumBorder(),
@@ -2241,12 +2241,12 @@ class _GradientChip extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF6F5081), Color(0xFF89689C)],
+          colors: [Color(0xFFFFC815), Color(0xFFE8A838)],
         ),
         borderRadius: BorderRadius.circular(999),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF6F5081).withValues(alpha: 0.18),
+            color: const Color(0xFFFFC815).withValues(alpha: 0.18),
             blurRadius: 20,
             offset: const Offset(0, 10),
           ),
@@ -2365,7 +2365,7 @@ class _PrimaryActionButton extends StatelessWidget {
       icon: Icon(icon),
       label: Text(label),
       style: FilledButton.styleFrom(
-        backgroundColor: const Color(0xFF6F5081),
+        backgroundColor: const Color(0xFFFFC815),
         foregroundColor: Colors.white,
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
       ),
@@ -2391,7 +2391,7 @@ class _GlassButton extends StatelessWidget {
       icon: Icon(icon, size: 18),
       label: Text(label),
       style: OutlinedButton.styleFrom(
-        foregroundColor: const Color(0xFF6F5081),
+        foregroundColor: const Color(0xFFFFC815),
         backgroundColor: Colors.white.withValues(alpha: 0.45),
         side: BorderSide(color: Colors.white.withValues(alpha: 0.8)),
         shape: const StadiumBorder(),

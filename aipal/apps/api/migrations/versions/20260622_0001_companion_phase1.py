@@ -19,6 +19,17 @@ depends_on = None
 
 def upgrade() -> None:
     bind = op.get_bind()
+    if bind.dialect.name == "postgresql":
+        # Several historical revision identifiers exceed Alembic's default
+        # VARCHAR(32). Widen the version table before Alembic records revision
+        # 0002 so a clean PostgreSQL migration can advance through the chain.
+        op.alter_column(
+            "alembic_version",
+            "version_num",
+            existing_type=sa.String(length=32),
+            type_=sa.String(length=128),
+            existing_nullable=False,
+        )
     inspector = sa.inspect(bind)
 
     if not inspector.has_table("users"):

@@ -5,11 +5,11 @@ Color categoryColor(String? category) {
     case 'work':
       return const Color(0xFF7EB8DA);
     case 'health':
-      return const Color(0xFF6BCB9A);
+      return const Color(0xFF00A36C);
     case 'home':
       return const Color(0xFFE8A838);
     case 'personal':
-      return const Color(0xFF9B7EDE);
+      return const Color(0xFFFFC815);
     default:
       return const Color(0xFFE8A838);
   }

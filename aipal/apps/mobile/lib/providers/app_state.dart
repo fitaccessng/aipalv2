@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
+import 'package:uuid/uuid.dart';
 
 import '../config.dart';
 import '../services/api_client.dart';
@@ -31,6 +32,7 @@ class AppState extends ChangeNotifier {
   Map<String, dynamic>? todayView;
   Map<String, dynamic>? eveningPayload;
   Map<String, dynamic>? pendingPlanDraft;
+  final List<Map<String, dynamic>> companionMessages = [];
   List<Map<String, dynamic>> conversationSessions = [];
   String? companionMode;
   Map<String, dynamic>? companionEmotion;
@@ -63,6 +65,7 @@ class AppState extends ChangeNotifier {
   bool wakeWordAvailable = true;
   final List<Timer> _nudgeTimers = [];
   Future<void> _wakeSyncTail = Future.value();
+  final Uuid _uuid = const Uuid();
 
   ApiClient get api => ApiClient(token);
 
@@ -744,10 +747,33 @@ class AppState extends ChangeNotifier {
 
   bool _shouldSuppressWake() => _speaking || _processingTurn || _liveActive;
 
+  void _applyCompanionUiState(String? uiState) {
+    switch (uiState) {
+      case 'thinking':
+      case 'tool_running':
+        liveSession.state = LiveState.thinking;
+        break;
+      case 'speaking':
+        liveSession.state = LiveState.speaking;
+        break;
+      case 'reconnecting':
+        liveSession.state = LiveState.reconnecting;
+        break;
+      case 'failed':
+        liveSession.state = LiveState.failed;
+        break;
+      case 'listening':
+        liveSession.state = LiveState.listening;
+        break;
+      default:
+        break;
+    }
+  }
+
   String _friendlyTurnError(Object error) {
     final text = error.toString();
     if (text.contains('TimeoutException') || text.contains('timed out')) {
-      return 'That took longer than expected. Please try again or switch to text mode.';
+      return 'That took longer than expected. Please try again.';
     }
     if (text.contains('SocketException')) {
       return 'Connection problem. Check your network and try again.';
@@ -758,10 +784,198 @@ class AppState extends ChangeNotifier {
     return 'Something went wrong while sending that message. Please try again.';
   }
 
+  void clearTurnError() {
+    if (turnError == null) return;
+    turnError = null;
+    notifyListeners();
+  }
+
+  int _companionMessageIndex({String? id, String? turnId, String? role}) {
+    return companionMessages.indexWhere((message) {
+      if (id != null && message['id'] == id) return true;
+      if (turnId != null &&
+          message['turn_id'] == turnId &&
+          (role == null || message['role'] == role)) {
+        return true;
+      }
+      return false;
+    });
+  }
+
+  void _upsertCompanionMessage(Map<String, dynamic> next) {
+    final index = _companionMessageIndex(
+      id: next['id']?.toString(),
+      turnId: next['turn_id']?.toString(),
+      role: next['role']?.toString(),
+    );
+    if (index == -1) {
+      companionMessages.add(next);
+    } else {
+      companionMessages[index] = {...companionMessages[index], ...next};
+    }
+  }
+
+  void _markCompanionAssistantThinking({
+    required String turnId,
+    String? conversationId,
+    String source = 'text',
+  }) {
+    _upsertCompanionMessage({
+      'id': 'assistant-$turnId',
+      'turn_id': turnId,
+      if (conversationId != null) 'conversation_id': conversationId,
+      'role': 'assistant',
+      'text': 'Thinking...',
+      'status': 'streaming',
+      'source': source,
+      'created_at': DateTime.now().toIso8601String(),
+      'error_code': null,
+    });
+  }
+
+  void _completeCompanionAssistantMessage({
+    required String turnId,
+    required String text,
+    String? conversationId,
+    String source = 'text',
+    Object? toolActions,
+  }) {
+    if (text.trim().isEmpty) return;
+    _upsertCompanionMessage({
+      'id': 'assistant-$turnId',
+      'turn_id': turnId,
+      if (conversationId != null) 'conversation_id': conversationId,
+      'role': 'assistant',
+      'text': text.trim(),
+      'status': 'completed',
+      'source': source,
+      'created_at': DateTime.now().toIso8601String(),
+      'error_code': null,
+      if (toolActions != null) 'tool_actions': toolActions,
+    });
+  }
+
+  void _failCompanionTurn({
+    required String turnId,
+    required String message,
+    String source = 'text',
+    String reasonCode = 'unknown_turn_error',
+  }) {
+    turnError = message;
+    _upsertCompanionMessage({
+      'id': 'assistant-$turnId',
+      'turn_id': turnId,
+      'role': 'assistant',
+      'text': message,
+      'status': 'failed',
+      'source': source,
+      'created_at': DateTime.now().toIso8601String(),
+      'error_code': reasonCode,
+    });
+  }
+
+  Future<Map<String, dynamic>> submitCompanionTextTurn(
+    String text, {
+    String? conversationId,
+    String source = 'text',
+    Map<String, dynamic>? sourceContext,
+  }) async {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) return {};
+    final turnId = _uuid.v4();
+    final createdAt = DateTime.now().toIso8601String();
+    _upsertCompanionMessage({
+      'id': 'user-$turnId',
+      'turn_id': turnId,
+      if (conversationId != null) 'conversation_id': conversationId,
+      'role': 'user',
+      'text': trimmed,
+      'status': 'sending',
+      'source': source,
+      'created_at': createdAt,
+      'error_code': null,
+    });
+    _markCompanionAssistantThinking(
+      turnId: turnId,
+      conversationId: conversationId,
+      source: source,
+    );
+    turnError = null;
+    notifyListeners();
+    try {
+      final res = await api.companionTurn(
+        trimmed,
+        conversationId: conversationId,
+        source: source,
+        sourceContext: {
+          'turn_id': turnId,
+          if (sourceContext != null) ...sourceContext,
+        },
+      );
+      _upsertCompanionMessage({
+        'id': 'user-$turnId',
+        'turn_id': turnId,
+        if (res['conversation_id'] != null)
+          'conversation_id': res['conversation_id'].toString(),
+        'role': 'user',
+        'status': 'completed',
+      });
+      turnError = null;
+      _applyCompanionUiState(res['uiState'] as String?);
+      lastReply =
+          (res['assistantMessage'] as String?) ?? (res['reply'] as String?);
+      _completeCompanionAssistantMessage(
+        turnId: turnId,
+        text: lastReply ?? '',
+        conversationId: res['conversation_id']?.toString() ?? conversationId,
+        source: source,
+        toolActions: res['tool_actions'],
+      );
+      pendingPlanDraft = res['plan_draft'] as Map<String, dynamic>?;
+      companionMode = res['mode'] as String?;
+      companionEmotion = res['emotion'] as Map<String, dynamic>?;
+      memoriesUsed = (res['memories_used'] as List? ?? [])
+          .whereType<Map>()
+          .map((item) => item.cast<String, dynamic>())
+          .toList();
+      suggestedActions = (res['suggested_actions'] as List? ?? [])
+          .whereType<Map>()
+          .map((item) => item.cast<String, dynamic>())
+          .toList();
+      confirmationPrompt = res['confirmation_prompt'] as String?;
+      requiresConfirmation = res['requires_confirmation'] as bool? ?? false;
+      companionConversationId = res['conversation_id']?.toString();
+      await refreshTodayView();
+      unawaited(refreshConversationSessions());
+      notifyListeners();
+      return res;
+    } catch (e) {
+      final message = _friendlyTurnError(e);
+      _failCompanionTurn(
+        turnId: turnId,
+        message: message,
+        source: source,
+        reasonCode: e is TimeoutException
+            ? 'orchestrator_timeout'
+            : 'unknown_turn_error',
+      );
+      _upsertCompanionMessage({
+        'id': 'user-$turnId',
+        'turn_id': turnId,
+        'role': 'user',
+        'status': 'failed',
+      });
+      notifyListeners();
+      rethrow;
+    }
+  }
+
   Future<void> toggleLive() async {
     if (token == null) return;
     if (liveSession.state == LiveState.resting) {
       const useV2 = AppConfig.liveVoiceV2;
+      turnError = null;
+      notifyListeners();
       if (useV2) {
         final session = LiveVoiceSession(
           onMessage: _handleLiveV2Message,
@@ -874,10 +1088,14 @@ class AppState extends ChangeNotifier {
         lastReply = null;
       }
       if (s == 'listening') liveSession.state = LiveState.listening;
+      if (s == 'user_speaking') liveSession.state = LiveState.listening;
       if (s == 'speaking') {
         liveSession.state = LiveState.speaking;
         _speaking = true;
       }
+      if (s == 'reconnecting') liveSession.state = LiveState.reconnecting;
+      if (s == 'failed') liveSession.state = LiveState.failed;
+      if (s == 'tool_running') liveSession.state = LiveState.thinking;
     }
     if (type == 'transcript_partial') {
       if (AppConfig.showLiveTranscript) {
@@ -885,10 +1103,22 @@ class AppState extends ChangeNotifier {
       }
     }
     if (type == 'transcript_final') {
-      if (AppConfig.showLiveTranscript) {
-        lastTranscript = msg['text'] as String?;
-      } else {
-        lastTranscript = null;
+      final turnId = msg['turn_id']?.toString();
+      final text = msg['text']?.toString().trim() ?? '';
+      lastTranscript = text.isNotEmpty ? text : null;
+      if (turnId != null && text.isNotEmpty) {
+        _upsertCompanionMessage({
+          'id': 'user-$turnId',
+          'turn_id': turnId,
+          if (liveSession.sessionId != null)
+            'conversation_id': liveSession.sessionId,
+          'role': 'user',
+          'text': text,
+          'status': 'completed',
+          'source': 'voice',
+          'created_at': DateTime.now().toIso8601String(),
+          'error_code': null,
+        });
       }
       lastReply = null;
     }
@@ -897,13 +1127,27 @@ class AppState extends ChangeNotifier {
       lastReply = '${lastReply ?? ''}$delta';
     }
     if (type == 'turn_complete') {
+      final turnId = msg['turn_id']?.toString();
       _processingTurn = false;
       _speaking = false;
       turnError = null;
+      _applyCompanionUiState(
+        (msg['uiState'] as String?) ?? (msg['ui_state'] as String?),
+      );
       lastReply =
           (msg['assistantMessage'] as String?) ??
           (msg['reply'] as String?) ??
           lastReply;
+      if (turnId != null && (lastReply?.trim().isNotEmpty ?? false)) {
+        _completeCompanionAssistantMessage(
+          turnId: turnId,
+          text: lastReply!,
+          conversationId:
+              msg['conversation_id']?.toString() ?? liveSession.sessionId,
+          source: 'voice',
+          toolActions: msg['tool_actions'],
+        );
+      }
       companionMode = msg['mode'] as String? ?? companionMode;
       companionEmotion =
           msg['emotion'] as Map<String, dynamic>? ?? companionEmotion;
@@ -930,6 +1174,43 @@ class AppState extends ChangeNotifier {
           unawaited(refreshTodayView());
         }
       }
+      liveSession.state = LiveState.listening;
+    }
+    if (type == 'turn_failed' || type == 'transcription_failed') {
+      final turnId = msg['turn_id']?.toString() ?? _uuid.v4();
+      final message =
+          msg['user_message']?.toString() ??
+          msg['message']?.toString() ??
+          'I couldn\'t process that. Please try again.';
+      _processingTurn = false;
+      _speaking = false;
+      liveSession.state = LiveState.listening;
+      lastReply = null;
+      _failCompanionTurn(
+        turnId: turnId,
+        message: message,
+        source: 'voice',
+        reasonCode:
+            msg['reason_code']?.toString() ??
+            msg['code']?.toString() ??
+            'unknown_turn_error',
+      );
+    }
+    if (type == 'error') {
+      final turnId = msg['turn_id']?.toString() ?? _uuid.v4();
+      final message =
+          msg['user_message']?.toString() ??
+          msg['message']?.toString() ??
+          'Voice connection was interrupted. Please try again.';
+      _failCompanionTurn(
+        turnId: turnId,
+        message: message,
+        source: 'voice',
+        reasonCode: msg['code']?.toString() ?? 'connection_failed',
+      );
+    }
+    if (type == 'tts_complete' && msg['failed'] == true) {
+      turnError = 'I showed the response, but audio playback was unavailable.';
       liveSession.state = LiveState.listening;
     }
     if (type == 'turn_cancelled') {
@@ -1089,6 +1370,7 @@ class AppState extends ChangeNotifier {
     final mime = res['audio_mime'] as String? ?? 'audio/mpeg';
     if (audioB64 == null || audioB64.isEmpty) return;
     if (turnGen != null && turnGen != _turnGeneration) return;
+    await _player.stop();
     _speaking = true;
     liveSession.state = LiveState.speaking;
     notifyListeners();
@@ -1145,6 +1427,47 @@ class AppState extends ChangeNotifier {
         source: 'text',
       );
       turnError = null;
+      _applyCompanionUiState(res['uiState'] as String?);
+      lastReply =
+          (res['assistantMessage'] as String?) ?? (res['reply'] as String?);
+      pendingPlanDraft = res['plan_draft'] as Map<String, dynamic>?;
+      companionMode = res['mode'] as String?;
+      companionEmotion = res['emotion'] as Map<String, dynamic>?;
+      memoriesUsed = (res['memories_used'] as List? ?? [])
+          .whereType<Map>()
+          .map((item) => item.cast<String, dynamic>())
+          .toList();
+      suggestedActions = (res['suggested_actions'] as List? ?? [])
+          .whereType<Map>()
+          .map((item) => item.cast<String, dynamic>())
+          .toList();
+      confirmationPrompt = res['confirmation_prompt'] as String?;
+      requiresConfirmation = res['requires_confirmation'] as bool? ?? false;
+      companionConversationId = res['conversation_id']?.toString();
+      await refreshTodayView();
+      unawaited(refreshConversationSessions());
+      notifyListeners();
+      return res;
+    } catch (e) {
+      turnError = _friendlyTurnError(e);
+      notifyListeners();
+      rethrow;
+    }
+  }
+
+  Future<Map<String, dynamic>> sendCompanionToolCommand(
+    String tool, {
+    String? prompt,
+    Map<String, dynamic>? extra,
+  }) async {
+    try {
+      final res = await api.companionTurn(
+        prompt ?? 'Run $tool from Companion.',
+        source: 'tool',
+        sourceContext: {'tool': tool, if (extra != null) ...extra},
+      );
+      turnError = null;
+      _applyCompanionUiState(res['uiState'] as String?);
       lastReply =
           (res['assistantMessage'] as String?) ?? (res['reply'] as String?);
       pendingPlanDraft = res['plan_draft'] as Map<String, dynamic>?;

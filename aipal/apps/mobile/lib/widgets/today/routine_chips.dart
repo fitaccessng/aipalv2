@@ -1,11 +1,7 @@
 import 'package:flutter/material.dart';
 
 class RoutineChips extends StatelessWidget {
-  const RoutineChips({
-    super.key,
-    required this.onSelect,
-    this.busy = false,
-  });
+  const RoutineChips({super.key, required this.onSelect, this.busy = false});
 
   final void Function(String template) onSelect;
   final bool busy;
@@ -107,7 +103,7 @@ class _RoutinePill extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 17, color: const Color(0xFF6F5081)),
+              Icon(icon, size: 17, color: const Color(0xFFFFC815)),
               const SizedBox(width: 7),
               Text(
                 label,

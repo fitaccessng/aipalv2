@@ -67,8 +67,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       }
 
       await state.updateProfile({
-        'wake_name':
-            _wakeName.text.trim().isEmpty ? 'friend' : _wakeName.text.trim(),
+        'wake_name': _wakeName.text.trim().isEmpty
+            ? 'friend'
+            : _wakeName.text.trim(),
         'display_name': _wakeName.text.trim(),
         'about_me': _about.text.trim(),
         'morning_brief_at': '08:00',
@@ -76,19 +77,23 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       });
 
       try {
-        await NotificationService.instance
-            .scheduleMorningBrief(hour: 8, minute: 0);
-        await NotificationService.instance
-            .scheduleEveningRecap(hour: 20, minute: 0);
+        await NotificationService.instance.scheduleMorningBrief(
+          hour: 8,
+          minute: 0,
+        );
+        await NotificationService.instance.scheduleEveningRecap(
+          hour: 20,
+          minute: 0,
+        );
       } catch (_) {
         // Notifications optional — must not block onboarding (R8 / sideload).
       }
 
       if (!mounted) return;
 
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const HomeShell()),
-      );
+      Navigator.of(
+        context,
+      ).pushReplacement(MaterialPageRoute(builder: (_) => const HomeShell()));
     } catch (e) {
       setState(() => _error = e.toString());
     }
@@ -212,10 +217,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
                         if (isEmailStep) ...[
                           const SizedBox(height: 32),
-                          const Divider(
-                            color: Color(0x1A7D747E),
-                            height: 1,
-                          ),
+                          const Divider(color: Color(0x1A7D747E), height: 1),
                           const SizedBox(height: 20),
                           const _PrivacyChip(),
                         ],
@@ -277,13 +279,7 @@ class _BlurBlob extends StatelessWidget {
       height: 360,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        boxShadow: [
-          BoxShadow(
-            color: color,
-            blurRadius: 120,
-            spreadRadius: 40,
-          ),
-        ],
+        boxShadow: [BoxShadow(color: color, blurRadius: 120, spreadRadius: 40)],
       ),
     );
   }
@@ -301,9 +297,7 @@ class _GlassCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.42),
         borderRadius: BorderRadius.circular(32),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.72),
-        ),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.72)),
         boxShadow: [
           BoxShadow(
             color: const Color(0xFF1A1F2C).withValues(alpha: 0.04),
@@ -323,11 +317,7 @@ class _BrandHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Column(
-      children: [
-        _FloatingOrb(),
-        SizedBox(height: 16),
-        AiPalLogo(size: 36),
-      ],
+      children: [_FloatingOrb(), SizedBox(height: 16), AiPalLogo(size: 36)],
     );
   }
 }
@@ -345,14 +335,11 @@ class _FloatingOrb extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            Color(0xFF6F5081),
-            Color(0xFF326667),
-          ],
+          colors: [Color(0xFFFFC815), Color(0xFF003B2B)],
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF6F5081).withValues(alpha: 0.24),
+            color: const Color(0xFFFFC815).withValues(alpha: 0.24),
             blurRadius: 24,
             offset: const Offset(0, 10),
           ),
@@ -377,7 +364,7 @@ class _ProgressIndicatorBar extends StatelessWidget {
       children: [
         _bar(32, const Color(0xFFE3E2DF)),
         const SizedBox(width: 8),
-        _bar(48, const Color(0xFF6F5081)),
+        _bar(48, const Color(0xFFFFC815)),
         const SizedBox(width: 8),
         _bar(32, const Color(0xFFE3E2DF)),
       ],
@@ -431,7 +418,7 @@ class _PremiumLabeledField extends StatelessWidget {
                   trailing!,
                   style: const TextStyle(
                     fontSize: 13,
-                    color: Color(0xFF7D747E),
+                    color: Color(0xFF6D6655),
                   ),
                 ),
             ],
@@ -485,45 +472,26 @@ class _PremiumTextField extends StatelessWidget {
           horizontal: 24,
           vertical: isMultiLine ? 20 : 0,
         ),
-        constraints: isMultiLine
-            ? null
-            : const BoxConstraints(
-                minHeight: 56,
-              ),
+        constraints: isMultiLine ? null : const BoxConstraints(minHeight: 56),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(isMultiLine ? 32 : 999),
-          borderSide: const BorderSide(
-            color: Color(0xFFC6BEC9),
-            width: 1.4,
-          ),
+          borderSide: const BorderSide(color: Color(0xFFC6BEC9), width: 1.4),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(isMultiLine ? 32 : 999),
-          borderSide: const BorderSide(
-            color: Color(0xFFC6BEC9),
-            width: 1.4,
-          ),
+          borderSide: const BorderSide(color: Color(0xFFC6BEC9), width: 1.4),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(isMultiLine ? 32 : 999),
-          borderSide: const BorderSide(
-            color: Color(0xFF6F5081),
-            width: 2,
-          ),
+          borderSide: const BorderSide(color: Color(0xFFFFC815), width: 2),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(isMultiLine ? 32 : 999),
-          borderSide: const BorderSide(
-            color: Color(0xFFBA1A1A),
-            width: 2,
-          ),
+          borderSide: const BorderSide(color: Color(0xFFBA1A1A), width: 2),
         ),
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(isMultiLine ? 32 : 999),
-          borderSide: const BorderSide(
-            color: Color(0xFFBA1A1A),
-            width: 2,
-          ),
+          borderSide: const BorderSide(color: Color(0xFFBA1A1A), width: 2),
         ),
       ),
     );
@@ -531,10 +499,7 @@ class _PremiumTextField extends StatelessWidget {
 }
 
 class _GradientButton extends StatelessWidget {
-  const _GradientButton({
-    required this.label,
-    required this.onPressed,
-  });
+  const _GradientButton({required this.label, required this.onPressed});
 
   final String label;
   final VoidCallback onPressed;
@@ -554,14 +519,11 @@ class _GradientButton extends StatelessWidget {
             gradient: const LinearGradient(
               begin: Alignment.centerLeft,
               end: Alignment.centerRight,
-              colors: [
-                Color(0xFF6F5081),
-                Color(0xFF326667),
-              ],
+              colors: [Color(0xFFFFC815), Color(0xFF003B2B)],
             ),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF6F5081).withValues(alpha: 0.18),
+                color: const Color(0xFFFFC815).withValues(alpha: 0.18),
                 blurRadius: 22,
                 offset: const Offset(0, 10),
               ),
@@ -605,7 +567,7 @@ class _PrivacyChip extends StatelessWidget {
         color: Colors.white.withValues(alpha: 0.52),
         borderRadius: BorderRadius.circular(999),
         border: Border.all(
-          color: const Color(0xFF6F5081).withValues(alpha: 0.1),
+          color: const Color(0xFFFFC815).withValues(alpha: 0.1),
         ),
       ),
       child: const Row(
@@ -614,7 +576,7 @@ class _PrivacyChip extends StatelessWidget {
           Icon(
             Icons.verified_user_outlined,
             size: 15,
-            color: Color(0xFF6F5081),
+            color: Color(0xFFFFC815),
           ),
           SizedBox(width: 6),
           Text(

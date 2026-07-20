@@ -19,7 +19,6 @@ from app.services.memory_service import create_memory, extract_memories_from_mes
 from app.services.proactive_conversation_service import generate_proactive_prompt
 from app.services.privacy_crypto import decrypt_value, encrypt_value
 from app.services.relationship_followup_service import generate_followup_prompt
-from app.services.weekly_review_service import generate_weekly_review
 
 
 async def _authed_client(email: str):

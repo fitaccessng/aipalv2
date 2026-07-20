@@ -5,8 +5,8 @@ import '../providers/app_state.dart';
 import 'home_shell.dart';
 
 const _ivory = Color(0xFFFAF9F5);
-const _purple = Color(0xFF6F5081);
-const _teal = Color(0xFF326667);
+const _brandGreen = Color(0xFF003B2B);
+const _teal = Color(0xFF003B2B);
 const _ink = Color(0xFF211C24);
 
 class LifeDashboardScreen extends StatefulWidget {
@@ -249,7 +249,7 @@ class _HeroPanel extends StatelessWidget {
           Text(
             greeting,
             style: const TextStyle(
-              color: _purple,
+              color: _brandGreen,
               fontSize: 30,
               fontWeight: FontWeight.w800,
             ),
@@ -333,7 +333,7 @@ class _SectionPanel extends StatelessWidget {
           Text(
             title,
             style: const TextStyle(
-              color: _purple,
+              color: _brandGreen,
               fontSize: 19,
               fontWeight: FontWeight.w800,
             ),
@@ -475,7 +475,7 @@ class _GlassPanel extends StatelessWidget {
       border: Border.all(color: Colors.white.withValues(alpha: 0.85)),
       boxShadow: [
         BoxShadow(
-          color: _purple.withValues(alpha: 0.06),
+          color: _brandGreen.withValues(alpha: 0.06),
           blurRadius: 20,
           offset: const Offset(0, 12),
         ),
@@ -502,7 +502,7 @@ class _CenteredMessage extends StatelessWidget {
               title,
               textAlign: TextAlign.center,
               style: const TextStyle(
-                color: _purple,
+                color: _brandGreen,
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
               ),

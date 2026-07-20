@@ -288,7 +288,7 @@ class _TurnMetaPanel extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFFF8F7F3),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFE6E1E6)),
+        border: Border.all(color: const Color(0xFFE6E1D6)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -339,12 +339,12 @@ class _MetaChip extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: const Color(0xFFE6E1E6)),
+        border: Border.all(color: const Color(0xFFE6E1D6)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 15, color: const Color(0xFF6F5081)),
+          Icon(icon, size: 15, color: const Color(0xFFFFC815)),
           const SizedBox(width: 6),
           Text(
             label,
@@ -387,7 +387,7 @@ class _MessageBubble extends StatelessWidget {
                     : const Color(0xFFFCFBF8),
                 border: isUser
                     ? null
-                    : Border.all(color: const Color(0xFFE4DEE4)),
+                    : Border.all(color: const Color(0xFFE6E1D6)),
                 borderRadius: BorderRadius.only(
                   topLeft: const Radius.circular(22),
                   topRight: const Radius.circular(22),
@@ -420,7 +420,7 @@ class _MessageBubble extends StatelessWidget {
                   const Icon(
                     Icons.insights_rounded,
                     size: 14,
-                    color: Color(0xFF6F5081),
+                    color: Color(0xFFFFC815),
                   ),
                   const SizedBox(width: 5),
                   Text(
@@ -428,7 +428,7 @@ class _MessageBubble extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF7D747E),
+                      color: Color(0xFF6D6655),
                     ),
                   ),
                 ],
@@ -463,7 +463,7 @@ class _MessageComposer extends StatelessWidget {
           decoration: BoxDecoration(
             color: const Color(0xFFFCFBF8),
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: const Color(0xFFE4DEE4)),
+            border: Border.all(color: const Color(0xFFE6E1D6)),
             boxShadow: [
               BoxShadow(
                 color: const Color(0xFF1A1F2C).withValues(alpha: 0.03),
@@ -480,7 +480,7 @@ class _MessageComposer extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: const Color(0xFFF8F7F3),
                   shape: BoxShape.circle,
-                  border: Border.all(color: const Color(0xFFE4DEE4)),
+                  border: Border.all(color: const Color(0xFFE6E1D6)),
                 ),
                 child: const Icon(
                   Icons.add_rounded,
@@ -507,7 +507,7 @@ class _MessageComposer extends StatelessWidget {
                     isCollapsed: true,
                     contentPadding: EdgeInsets.zero,
                     hintStyle: TextStyle(
-                      color: Color(0xFF7D747E),
+                      color: Color(0xFF6D6655),
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -533,7 +533,7 @@ class _MessageComposer extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Material(
-                color: const Color(0xFF6F5081),
+                color: const Color(0xFFFFC815),
                 shape: const CircleBorder(),
                 child: InkWell(
                   customBorder: const CircleBorder(),
@@ -569,7 +569,7 @@ class _EmptyChatState extends StatelessWidget {
         decoration: BoxDecoration(
           color: const Color(0xFFFCFBF8),
           borderRadius: BorderRadius.circular(28),
-          border: Border.all(color: const Color(0xFFE4DEE4)),
+          border: Border.all(color: const Color(0xFFE6E1D6)),
           boxShadow: [
             BoxShadow(
               color: const Color(0xFF1A1F2C).withValues(alpha: 0.025),
@@ -584,7 +584,7 @@ class _EmptyChatState extends StatelessWidget {
             Icon(
               Icons.chat_bubble_outline_rounded,
               size: 28,
-              color: Color(0xFF6F5081),
+              color: Color(0xFFFFC815),
             ),
             SizedBox(height: 12),
             Text(
@@ -659,14 +659,14 @@ class _SoftChatBackground extends StatelessWidget {
           top: -160,
           right: -140,
           child: _BlurBlob(
-            color: const Color(0xFF6F5081).withValues(alpha: 0.08),
+            color: const Color(0xFFFFC815).withValues(alpha: 0.08),
           ),
         ),
         Positioned(
           bottom: -170,
           left: -150,
           child: _BlurBlob(
-            color: const Color(0xFF326667).withValues(alpha: 0.08),
+            color: const Color(0xFF003B2B).withValues(alpha: 0.08),
           ),
         ),
       ],

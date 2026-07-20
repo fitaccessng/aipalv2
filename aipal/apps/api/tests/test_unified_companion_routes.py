@@ -130,8 +130,8 @@ async def test_text_turn_prompt_filters_memories_and_caps_context():
         assert response.status_code == 200
         messages = mock_llm.call_args.args[0]
         user_prompt = messages[1]["content"]
-        context_lines = [line for line in user_prompt.splitlines() if line.startswith("- summarized ")]
-        assert "Life context narrative:" in user_prompt
+        context_lines = [line for line in user_prompt.splitlines() if line.startswith("- memory:")]
+        assert "Relevant approved memory:" in user_prompt
         assert len(context_lines) <= 10
         assert "Pending memory should never be injected" not in user_prompt
         assert "Rejected memory should never be injected" not in user_prompt
@@ -169,22 +169,15 @@ def test_websocket_text_turn_uses_generate_companion_response():
     with (
         patch("app.routers.ws_session._user_from_token", new_callable=AsyncMock, return_value=user),
         patch("app.routers.ws_session._rate_limiter") as mock_rl,
-        patch("app.services.companion_orchestrator.generate_companion_response_stream") as mock_generate,
+        patch(
+            "app.services.companion_orchestrator.generate_companion_response",
+            new_callable=AsyncMock,
+        ) as mock_generate,
         _no_tts_stream(),
     ):
         mock_rl.allow.return_value = True
 
-        async def _stream(*_args, **_kwargs):
-            yield {"type": "context_ready", "metrics": {"context_items_count": 0}}
-            yield {"type": "reply_delta", "text": "Hmm, I am with you.", "metrics": {"first_token_ms": 1}}
-            yield {"type": "sentence_ready", "text": "Hmm, I am with you."}
-            yield {
-                "type": "turn_complete",
-                **_generate_payload("Hmm, I am with you."),
-                "metrics": {"first_token_ms": 1},
-            }
-
-        mock_generate.side_effect = _stream
+        mock_generate.return_value = _generate_payload("Hmm, I am with you.")
         with TestClient(app) as client:
             with client.websocket_connect(f"/api/v2/ws/session?token={token}") as ws:
                 json.loads(ws.receive_text())  # session_started

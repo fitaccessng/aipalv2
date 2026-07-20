@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import asyncio
-import os
 import sys
 from logging.config import fileConfig
 from pathlib import Path
@@ -25,9 +24,6 @@ if config.config_file_name is not None:
 
 settings = get_settings()
 target_metadata = Base.metadata
-FALLBACK_SQLITE_URL = f"sqlite+aiosqlite:///{(BASE_DIR / '.alembic-dev.db').as_posix()}"
-
-
 def run_migrations_offline() -> None:
     url = settings.database_url
     context.configure(
@@ -44,6 +40,14 @@ def run_migrations_offline() -> None:
 
 
 def do_run_migrations(connection: Connection) -> None:
+    if connection.dialect.name == "postgresql":
+        # The baseline migration already contains vector columns, so pgvector
+        # must exist before Alembic executes revision 0001. Creating it only in
+        # the Phase 5 revision is too late for a clean production database.
+        connection.exec_driver_sql("CREATE EXTENSION IF NOT EXISTS vector")
+        # End SQLAlchemy's implicit transaction so Alembic owns and commits the
+        # migration transaction instead of having it rolled back on close.
+        connection.commit()
     context.configure(
         connection=connection,
         target_metadata=target_metadata,
@@ -68,17 +72,10 @@ async def run_async_migrations() -> None:
             await connection.run_sync(do_run_migrations)
     except Exception:
         await connectable.dispose()
-        if url == FALLBACK_SQLITE_URL:
-            raise
-        fallback = async_engine_from_config(
-            {"sqlalchemy.url": FALLBACK_SQLITE_URL},
-            prefix="sqlalchemy.",
-            poolclass=pool.NullPool,
-        )
-        async with fallback.connect() as connection:
-            await connection.run_sync(do_run_migrations)
-        await fallback.dispose()
-        return
+        # Deployment migrations must fail closed. Falling back to an unrelated
+        # SQLite file can make Alembic exit successfully while PostgreSQL is
+        # unchanged, producing a false production-readiness signal.
+        raise
     await connectable.dispose()
 
 

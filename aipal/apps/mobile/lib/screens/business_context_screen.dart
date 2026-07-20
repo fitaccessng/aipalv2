@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import '../providers/app_state.dart';
 import 'home_shell.dart';
 
-const _purple = Color(0xFF6F5081);
+const _brandGreen = Color(0xFF003B2B);
 
 class BusinessContextScreen extends StatefulWidget {
   const BusinessContextScreen({super.key});
@@ -25,7 +25,9 @@ class _BusinessContextScreenState extends State<BusinessContextScreen> {
   Future<Map<String, dynamic>> _load() async {
     final api = context.read<AppState>().api;
     final projects = await api.listBusinessProjects();
-    final events = projects.isEmpty ? <dynamic>[] : await api.getBusinessProjectEvents(projects.first['id'].toString());
+    final events = projects.isEmpty
+        ? <dynamic>[]
+        : await api.getBusinessProjectEvents(projects.first['id'].toString());
     return {'projects': projects, 'events': events};
   }
 
@@ -41,8 +43,10 @@ class _BusinessContextScreenState extends State<BusinessContextScreen> {
       body: FutureBuilder<Map<String, dynamic>>(
         future: _future,
         builder: (context, snapshot) {
-          final projects = (snapshot.data?['projects'] as List<dynamic>? ?? const []);
-          final events = (snapshot.data?['events'] as List<dynamic>? ?? const []);
+          final projects =
+              (snapshot.data?['projects'] as List<dynamic>? ?? const []);
+          final events =
+              (snapshot.data?['events'] as List<dynamic>? ?? const []);
           return ListView(
             padding: const EdgeInsets.fromLTRB(20, 24, 20, 96),
             children: [
@@ -50,7 +54,14 @@ class _BusinessContextScreenState extends State<BusinessContextScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Business context', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: _purple)),
+                    const Text(
+                      'Business context',
+                      style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
+                        color: _brandGreen,
+                      ),
+                    ),
                     const SizedBox(height: 8),
                     Text('Projects: ${projects.length}'),
                   ],
@@ -61,9 +72,22 @@ class _BusinessContextScreenState extends State<BusinessContextScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Projects', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: _purple)),
+                    const Text(
+                      'Projects',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: _brandGreen,
+                      ),
+                    ),
                     const SizedBox(height: 8),
-                    Text(projects.isEmpty ? 'No projects yet.' : projects.map((p) => p['name'].toString()).join('\n')),
+                    Text(
+                      projects.isEmpty
+                          ? 'No projects yet.'
+                          : projects
+                                .map((p) => p['name'].toString())
+                                .join('\n'),
+                    ),
                   ],
                 ),
               ),
@@ -72,9 +96,20 @@ class _BusinessContextScreenState extends State<BusinessContextScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Events', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: _purple)),
+                    const Text(
+                      'Events',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: _brandGreen,
+                      ),
+                    ),
                     const SizedBox(height: 8),
-                    Text(events.isEmpty ? 'No events yet.' : events.map((e) => e['title'].toString()).join('\n')),
+                    Text(
+                      events.isEmpty
+                          ? 'No events yet.'
+                          : events.map((e) => e['title'].toString()).join('\n'),
+                    ),
                   ],
                 ),
               ),
@@ -92,12 +127,12 @@ class _GlassPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.72),
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.75)),
-        ),
-        child: child,
-      );
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: 0.72),
+      borderRadius: BorderRadius.circular(24),
+      border: Border.all(color: Colors.white.withValues(alpha: 0.75)),
+    ),
+    child: child,
+  );
 }

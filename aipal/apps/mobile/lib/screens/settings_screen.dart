@@ -11,10 +11,6 @@ import 'package:url_launcher/url_launcher.dart';
 import '../providers/app_state.dart';
 import '../services/calendar_service.dart';
 import '../services/notification_service.dart';
-import 'meetings_screen.dart';
-import 'life_map_screen.dart';
-import 'planner_screen.dart';
-import 'project_rooms_screen.dart';
 import 'splash_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -134,70 +130,6 @@ class SettingsScreen extends StatelessWidget {
                                 const _VoiceChoiceRow(),
                               ],
                             ),
-                          ),
-
-                          const SizedBox(height: 34),
-
-                          const _SectionLabel('Life OS'),
-                          _ConnectivityCard(
-                            icon: Icons.view_timeline_rounded,
-                            title: 'Planner Engine',
-                            subtitle:
-                                'Draft daily, weekly, monthly, and 90-day plans before adding them to Today.',
-                            action: 'Open planner',
-                            onTap: () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => const PlannerScreen(),
-                                ),
-                              );
-                            },
-                          ),
-
-                          const SizedBox(height: 16),
-                          _ConnectivityCard(
-                            icon: Icons.groups_rounded,
-                            title: 'Meeting Assistant',
-                            subtitle:
-                                'Prepare for meetings, capture notes, and extract follow-ups.',
-                            action: 'Open meetings',
-                            onTap: () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => const MeetingsScreen(),
-                                ),
-                              );
-                            },
-                          ),
-                          const SizedBox(height: 16),
-                          _ConnectivityCard(
-                            icon: Icons.dashboard_customize_rounded,
-                            title: 'Project Rooms',
-                            subtitle:
-                                'Founder workspaces for projects, risks, meetings, tasks, and memories.',
-                            action: 'Open rooms',
-                            onTap: () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => const ProjectRoomsScreen(),
-                                ),
-                              );
-                            },
-                          ),
-                          const SizedBox(height: 16),
-                          _ConnectivityCard(
-                            icon: Icons.map_rounded,
-                            title: 'Life Map',
-                            subtitle:
-                                'See business, health, learning, relationships, and growth in one connected view.',
-                            action: 'Open map',
-                            onTap: () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => const LifeMapScreen(),
-                                ),
-                              );
-                            },
                           ),
 
                           const SizedBox(height: 34),
@@ -582,7 +514,7 @@ class _SectionLabel extends StatelessWidget {
           fontSize: 12,
           fontWeight: FontWeight.w900,
           letterSpacing: 1.7,
-          color: Color(0xFF6F5081),
+          color: Color(0xFFFFC815),
         ),
       ),
     );
@@ -663,7 +595,7 @@ class _IdentityRow extends StatelessWidget {
             ],
           ),
         ),
-        const Icon(Icons.edit_rounded, color: Color(0xFFCEC3CE)),
+        const Icon(Icons.edit_rounded, color: Color(0xFFE8DFAF)),
       ],
     );
   }
@@ -696,7 +628,7 @@ class _SwitchSettingRow extends StatelessWidget {
         children: [
           _RoundIcon(
             icon: icon,
-            background: const Color(0xFFF4D9FF).withValues(alpha: 0.65),
+            background: const Color(0xFFFFF2B8).withValues(alpha: 0.65),
           ),
           const SizedBox(width: 24),
           Expanded(
@@ -1105,7 +1037,7 @@ class _PremiumSwitch extends StatelessWidget {
         height: 28,
         padding: const EdgeInsets.all(3),
         decoration: BoxDecoration(
-          color: value ? const Color(0xFF6F5081) : const Color(0xFFDBDAD6),
+          color: value ? const Color(0xFFFFC815) : const Color(0xFFDBDAD6),
           borderRadius: BorderRadius.circular(999),
         ),
         child: AnimatedAlign(
@@ -1180,7 +1112,7 @@ class _ConnectivityCard extends StatelessWidget {
                       Icon(
                         icon,
                         size: 34,
-                        color: iconColor ?? const Color(0xFF6F5081),
+                        color: iconColor ?? const Color(0xFFFFC815),
                       ),
                       const Spacer(),
                       if (badge != null)
@@ -1190,7 +1122,7 @@ class _ConnectivityCard extends StatelessWidget {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF4D9FF),
+                            color: const Color(0xFFFFF2B8),
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Text(
@@ -1246,14 +1178,14 @@ class _ConnectivityCard extends StatelessWidget {
                           action,
                           style: const TextStyle(
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF6F5081),
+                            color: Color(0xFFFFC815),
                           ),
                         ),
                         const SizedBox(width: 6),
                         const Icon(
                           Icons.arrow_forward_rounded,
                           size: 17,
-                          color: Color(0xFF6F5081),
+                          color: Color(0xFFFFC815),
                         ),
                       ],
                     ),
@@ -1279,7 +1211,7 @@ class _SettingsFooter extends StatelessWidget {
 
         return Column(
           children: [
-            const Divider(color: Color(0x33CEC3CE)),
+            const Divider(color: Color(0x33E8DFAF)),
             const SizedBox(height: 34),
             const Text(
               'AiPal Intelligence Shell',
@@ -1442,7 +1374,7 @@ class _RoundIcon extends StatelessWidget {
       width: 52,
       height: 52,
       decoration: BoxDecoration(shape: BoxShape.circle, color: background),
-      child: Icon(icon, color: const Color(0xFF6F5081), size: 28),
+      child: Icon(icon, color: const Color(0xFFFFC815), size: 28),
     );
   }
 }
@@ -1454,7 +1386,7 @@ class _SoftDivider extends StatelessWidget {
   Widget build(BuildContext context) {
     return const Padding(
       padding: EdgeInsets.symmetric(vertical: 20),
-      child: Divider(height: 1, color: Color(0x33CEC3CE)),
+      child: Divider(height: 1, color: Color(0x33E8DFAF)),
     );
   }
 }
@@ -1470,12 +1402,12 @@ class _SettingsAtmosphere extends StatelessWidget {
         Positioned(
           top: -180,
           right: -120,
-          child: _Blob(color: const Color(0xFF6F5081).withValues(alpha: 0.08)),
+          child: _Blob(color: const Color(0xFFFFC815).withValues(alpha: 0.08)),
         ),
         Positioned(
           bottom: -180,
           left: 180,
-          child: _Blob(color: const Color(0xFF326667).withValues(alpha: 0.08)),
+          child: _Blob(color: const Color(0xFF003B2B).withValues(alpha: 0.08)),
         ),
       ],
     );

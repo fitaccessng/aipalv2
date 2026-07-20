@@ -7,16 +7,13 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..models import (
-    BusinessProject,
-    BusinessProjectEvent,
     ConnectedAccount,
     ConnectedItem,
     ConnectorAuditLog,
     ExternalCommitment,
-    Memory,
 )
 from .audit_service import record_audit
-from .privacy_crypto import decrypt_value, encrypt_value
+from .privacy_crypto import encrypt_value
 
 
 async def list_connected_accounts(db: AsyncSession, user_id: UUID) -> list[ConnectedAccount]:

@@ -4,8 +4,8 @@ import 'package:provider/provider.dart';
 import '../providers/app_state.dart';
 import 'home_shell.dart';
 
-const _purple = Color(0xFF6F5081);
-const _teal = Color(0xFF326667);
+const _brandGreen = Color(0xFF003B2B);
+const _teal = Color(0xFF003B2B);
 const _ivory = Color(0xFFFAF9F5);
 
 class CoachScreen extends StatefulWidget {
@@ -57,7 +57,10 @@ class _CoachScreenState extends State<CoachScreen> {
         .where((item) => item.isNotEmpty)
         .toList();
     final api = context.read<AppState>().api;
-    final result = await api.coachDecision(question, options: options.isEmpty ? null : options);
+    final result = await api.coachDecision(
+      question,
+      options: options.isEmpty ? null : options,
+    );
     if (!mounted) return;
     setState(() {
       _result = result;
@@ -80,7 +83,8 @@ class _CoachScreenState extends State<CoachScreen> {
           future: _future,
           builder: (context, snapshot) {
             final data = snapshot.data;
-            final frameworks = (data?['frameworks'] as List<dynamic>? ?? const []);
+            final frameworks =
+                (data?['frameworks'] as List<dynamic>? ?? const []);
             final decisions = (data?['decisions'] as List<dynamic>? ?? const [])
                 .whereType<Map>()
                 .map((item) => item.cast<String, dynamic>())
@@ -100,7 +104,7 @@ class _CoachScreenState extends State<CoachScreen> {
                           fontSize: 28,
                           height: 1.1,
                           fontWeight: FontWeight.w800,
-                          color: _purple,
+                          color: _brandGreen,
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -155,7 +159,7 @@ class _CoachScreenState extends State<CoachScreen> {
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
-                          color: _purple,
+                          color: _brandGreen,
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -168,7 +172,8 @@ class _CoachScreenState extends State<CoachScreen> {
                             .map(
                               (framework) => _FrameworkChip(
                                 name: framework['name']?.toString() ?? '',
-                                description: framework['description']?.toString() ?? '',
+                                description:
+                                    framework['description']?.toString() ?? '',
                               ),
                             )
                             .toList(),
@@ -186,7 +191,7 @@ class _CoachScreenState extends State<CoachScreen> {
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
-                          color: _purple,
+                          color: _brandGreen,
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -261,7 +266,11 @@ class _ResultCard extends StatelessWidget {
         children: [
           const Text(
             'Coach analysis',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: _purple),
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: _brandGreen,
+            ),
           ),
           const SizedBox(height: 10),
           Text(
@@ -287,29 +296,34 @@ class _ResultCard extends StatelessWidget {
           ],
           if (matrix.isNotEmpty) ...[
             const SizedBox(height: 14),
-            ...matrix.take(3).map(
-              (entry) => Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: _ivory,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        entry['option']?.toString() ?? '',
-                        style: const TextStyle(fontWeight: FontWeight.w700, color: _purple),
+            ...matrix
+                .take(3)
+                .map(
+                  (entry) => Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: _ivory,
+                        borderRadius: BorderRadius.circular(16),
                       ),
-                      const SizedBox(height: 4),
-                      Text('Score ${entry['score']?.toString() ?? ''}'),
-                    ],
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            entry['option']?.toString() ?? '',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: _brandGreen,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text('Score ${entry['score']?.toString() ?? ''}'),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ),
           ],
         ],
       ),
@@ -338,7 +352,7 @@ class _FrameworkChip extends StatelessWidget {
           style: const TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w700,
-            color: _purple,
+            color: _brandGreen,
           ),
         ),
       ),
@@ -364,7 +378,10 @@ class _DecisionTile extends StatelessWidget {
         children: [
           Text(
             decision['title']?.toString() ?? '',
-            style: const TextStyle(fontWeight: FontWeight.w700, color: _purple),
+            style: const TextStyle(
+              fontWeight: FontWeight.w700,
+              color: _brandGreen,
+            ),
           ),
           const SizedBox(height: 4),
           Text(

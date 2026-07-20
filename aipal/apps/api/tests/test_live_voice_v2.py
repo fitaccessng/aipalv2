@@ -1,14 +1,19 @@
 """Live Voice v2 unit tests."""
 
 import asyncio
-import base64
 import uuid
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import numpy as np
 import pytest
 
-from app.voice_pipeline import TurnCancellationRegistry, split_sentences, strip_plan_json_block
+from app.services.stt_provider import STTFinal
+from app.services.voice_transport import VoiceAudioIngress
+from app.voice_pipeline import (
+    TurnCancellationRegistry,
+    split_sentences,
+    strip_plan_json_block,
+)
 
 
 def test_split_sentences():
@@ -36,8 +41,10 @@ async def test_turn_cancellation_registry():
         await asyncio.sleep(10)
 
     task = asyncio.create_task(slow())
-    reg.register("t1", task)
+    cancel_event = asyncio.Event()
+    reg.register("t1", task, cancel_event=cancel_event)
     assert reg.cancel("t1") is True
+    assert cancel_event.is_set()
     with pytest.raises(asyncio.CancelledError):
         await task
 
@@ -73,16 +80,23 @@ async def test_whisper_streaming_stt_emits_partial_without_blocking_feed():
 
     async def fake_transcribe(*, beam_size):
         await asyncio.sleep(0)
-        return "I need to schedule"
+        return "I need to schedule", {
+            "stt_confidence": 0.88,
+            "stt_language": "en",
+            "stt_language_confidence": 0.96,
+        }
 
-    with patch.object(stt, "_transcribe", side_effect=fake_transcribe):
+    with patch.object(stt, "_transcribe_with_meta", side_effect=fake_transcribe):
         await stt.on_speech_start()
         first = await stt.feed_audio(pcm)
         assert first is None
         await asyncio.sleep(0)
         await asyncio.sleep(0)
         partial = await stt.feed_audio(pcm)
-        assert partial == "I need to schedule"
+        assert partial.text == "I need to schedule"
+        assert partial.confidence == 0.88
+        assert partial.language == "en"
+        assert partial.language_confidence == 0.96
         assert stt.consume_metrics()["stt_partial_ms"] >= 0
 
 
@@ -95,13 +109,40 @@ async def test_whisper_streaming_stt_on_speech_end_transcribes():
     stt = WhisperStreamingSTT(settings)
     pcm = (np.zeros(16000, dtype=np.int16)).tobytes()
 
-    with patch.object(stt, "_transcribe", new_callable=AsyncMock) as mock_tx:
-        mock_tx.return_value = "hello"
+    with patch.object(stt, "_transcribe_with_meta", new_callable=AsyncMock) as mock_tx:
+        mock_tx.return_value = (
+            "hello",
+            {"stt_confidence": 0.9, "stt_language": "en"},
+        )
         await stt.on_speech_start()
         await stt.feed_audio(pcm)
-        text = await stt.on_speech_end()
-        assert text == "hello"
+        result = await stt.on_speech_end()
+        assert result == STTFinal(
+            text="hello",
+            confidence=0.9,
+            language="en",
+            languages=["en"],
+            sequence=0,
+            audio_ms=1000,
+        )
         mock_tx.assert_awaited()
+
+
+def test_voice_audio_ingress_deduplicates_and_reports_sequence_gaps():
+    ingress = VoiceAudioIngress(max_utterance_ms=1_000)
+    ingress.start("turn-1")
+
+    assert ingress.accept(turn_id="turn-1", sequence=0, pcm=b"a" * 640).accepted
+    duplicate = ingress.accept(turn_id="turn-1", sequence=0, pcm=b"a" * 640)
+    assert duplicate.duplicate is True
+    assert ingress.accept(turn_id="turn-1", sequence=2, pcm=b"b" * 640).accepted
+    assert not ingress.accept(turn_id="other", sequence=3, pcm=b"c").accepted
+
+    metrics = ingress.finish("turn-1")
+    assert metrics["audio_frames"] == 2
+    assert metrics["audio_duplicate_frames"] == 1
+    assert metrics["audio_sequence_gaps"] == 1
+    assert metrics["audio_ms"] == 40
 
 
 @pytest.mark.asyncio
@@ -118,25 +159,31 @@ async def test_run_voice_turn_stream_yields_deltas():
     db = AsyncMock()
 
     async def fake_stream(*_args, **_kwargs):
-        yield {"type": "context_ready", "metrics": {"context_items_count": 1}}
-        yield {"type": "reply_delta", "text": "Hi ", "metrics": {"first_token_ms": 1}}
-        yield {"type": "reply_delta", "text": "there.", "metrics": {"first_token_ms": 1}}
-        yield {"type": "sentence_ready", "text": "Hi there."}
-        yield {
-            "type": "turn_complete",
-            "reply": "Hi there.",
-            "mode": "companion",
-            "emotion": {"emotion": "neutral", "intensity": 1, "context": "ok"},
-            "memories_used": [],
-            "suggested_actions": [],
-            "plan_draft": None,
-            "requires_confirmation": False,
-            "confirmation_prompt": None,
-            "conversation_id": str(uuid.uuid4()),
-            "metrics": {"first_token_ms": 1},
-        }
+        payloads = [
+            {"type": "context_ready", "metrics": {"context_items_count": 1}},
+            {"type": "reply_delta", "text": "Hi ", "metrics": {"first_token_ms": 1}},
+            {"type": "reply_delta", "text": "there.", "metrics": {"first_token_ms": 1}},
+            {"type": "sentence_ready", "text": "Hi there."},
+            {
+                "type": "turn_complete",
+                "reply": "Hi there.",
+                "mode": "companion",
+                "emotion": {"emotion": "neutral", "intensity": 1, "context": "ok"},
+                "memories_used": [],
+                "suggested_actions": [],
+                "plan_draft": None,
+                "requires_confirmation": False,
+                "confirmation_prompt": None,
+                "conversation_id": str(uuid.uuid4()),
+                "metrics": {"first_token_ms": 1},
+            },
+        ]
+        for payload in payloads:
+            event = MagicMock()
+            event.to_transport.return_value = payload
+            yield event
 
-    with patch("app.services.voice_turn.run_companion_turn_stream", new=fake_stream):
+    with patch("app.services.voice_turn.stream_conversation", new=fake_stream):
         events = []
         async for ev in run_voice_turn_stream(db, user, "hi", "sess-1"):
             events.append(ev)
@@ -146,41 +193,6 @@ async def test_run_voice_turn_stream_yields_deltas():
         meta = [e for e in events if e["type"] == "turn_complete"]
         assert meta and meta[0]["reply"]
         assert "turn_total_ms" in meta[0]["metrics"]
-
-
-@pytest.mark.asyncio
-async def test_generate_companion_response_stream_orders_events():
-    from app.services.companion_response_service import generate_companion_response_stream
-
-    async def fake_llm_stream(_messages):
-        yield "Hmm, "
-        await asyncio.sleep(0)
-        yield "that makes sense."
-
-    events = []
-    async for event in generate_companion_response_stream(
-        user_message="I feel stuck",
-        conversation_history=[],
-        tasks=[],
-        memories=[{"title": "Pending", "content": "hidden", "approval_status": "pending"}],
-        goals=[],
-        commitments=[],
-        projects=[],
-        people=[],
-        emotional_patterns=[],
-        user_preferences={},
-        llm_stream=fake_llm_stream,
-    ):
-        events.append(event)
-
-    types = [event["type"] for event in events]
-    assert types.index("context_ready") < types.index("reply_delta")
-    assert types.index("reply_delta") < types.index("turn_complete")
-    assert types.index("sentence_ready") < types.index("turn_complete")
-    assert types.index("post_processing_started") < types.index("turn_complete")
-    context_event = next(event for event in events if event["type"] == "context_ready")
-    assert context_event["metrics"]["context_items_count"] <= 10
-    assert not context_event["context_items_used"]
 
 
 @pytest.mark.asyncio
@@ -222,7 +234,10 @@ async def test_llm_chat_stream_deepseek_parses_sse():
         mock_settings.deepseek_api_key = "test-key"
         with patch("app.llm_provider.httpx.AsyncClient", return_value=FakeClient()):
             chunks = []
-            async for c in llm_chat_stream([{"role": "user", "content": "hi"}]):
+            async for c in llm_chat_stream([
+                {"role": "system", "content": "# Canonical runtime contract v2.0"},
+                {"role": "user", "content": "hi"},
+            ]):
                 chunks.append(c)
             assert chunks == ["Hello"]
 
@@ -258,7 +273,10 @@ async def test_llm_chat_openai_compatible_uses_configured_endpoint():
         mock_settings.openai_base_url = "https://api.openai.com/v1"
         mock_settings.openai_model = "gpt-test"
         with patch("app.llm_provider.httpx.AsyncClient", return_value=FakeClient()):
-            reply = await llm_chat([{"role": "user", "content": "hi"}])
+            reply = await llm_chat([
+                {"role": "system", "content": "# Canonical runtime contract v2.0"},
+                {"role": "user", "content": "hi"},
+            ])
 
     assert reply == "OpenAI hello"
     assert captured["url"] == "https://api.openai.com/v1/chat/completions"
@@ -308,7 +326,10 @@ async def test_llm_chat_stream_openai_compatible_parses_sse():
         mock_settings.openai_model = "gpt-test"
         with patch("app.llm_provider.httpx.AsyncClient", return_value=FakeClient()):
             chunks = []
-            async for c in llm_chat_stream([{"role": "user", "content": "hi"}]):
+            async for c in llm_chat_stream([
+                {"role": "system", "content": "# Canonical runtime contract v2.0"},
+                {"role": "user", "content": "hi"},
+            ]):
                 chunks.append(c)
 
     assert chunks == ["Hi", " there"]

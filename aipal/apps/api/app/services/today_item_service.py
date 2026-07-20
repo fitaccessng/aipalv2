@@ -8,7 +8,7 @@ from typing import Any
 from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..models import Commitment, Notification, NotificationPreference, Reminder, Task, TodayItem, User
+from ..models import Commitment, Notification, NotificationPreference, Reminder, Task, TodayItem
 
 
 def _utcnow() -> datetime:
@@ -270,6 +270,8 @@ async def create_today_item(
     db.add(row)
     await db.commit()
     await db.refresh(row)
+    from .memory_manager import memory_manager
+    await memory_manager.index_row(db, row)
     if create_notifications:
         await create_notifications_for_today_item(db, user_id, row)
     return row
@@ -289,6 +291,8 @@ async def create_from_task(db: AsyncSession, user_id: uuid.UUID, task: Task) -> 
         await _cancel_pending_notifications(db, user_id, existing.id)
         await db.commit()
         await db.refresh(existing)
+        from .memory_manager import memory_manager
+        await memory_manager.index_row(db, existing)
         await create_notifications_for_today_item(db, user_id, existing)
         return existing
     return await create_today_item(
@@ -319,6 +323,8 @@ async def create_from_reminder(db: AsyncSession, user_id: uuid.UUID, reminder: R
         await _cancel_pending_notifications(db, user_id, existing.id)
         await db.commit()
         await db.refresh(existing)
+        from .memory_manager import memory_manager
+        await memory_manager.index_row(db, existing)
         await create_notifications_for_today_item(db, user_id, existing)
         return existing
     return await create_today_item(
@@ -473,6 +479,8 @@ async def update_today_item(db: AsyncSession, user_id: uuid.UUID, item_id: uuid.
     row.updated_at = _utcnow()
     await db.commit()
     await db.refresh(row)
+    from .memory_manager import memory_manager
+    await memory_manager.index_row(db, row)
     await create_notifications_for_today_item(db, user_id, row)
     return row
 
@@ -499,6 +507,8 @@ async def complete_today_item(db: AsyncSession, user_id: uuid.UUID, item_id: uui
     await _cancel_pending_notifications(db, user_id, row.id)
     await db.commit()
     await db.refresh(row)
+    from .memory_manager import memory_manager
+    await memory_manager.index_row(db, row)
     return row
 
 
@@ -519,6 +529,8 @@ async def cancel_today_item(db: AsyncSession, user_id: uuid.UUID, item_id: uuid.
     await _cancel_pending_notifications(db, user_id, row.id)
     await db.commit()
     await db.refresh(row)
+    from .memory_manager import memory_manager
+    await memory_manager.index_row(db, row)
     return row
 
 

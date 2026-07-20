@@ -2,10 +2,10 @@ import json
 import uuid
 from datetime import UTC, date, datetime, time
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, Numeric, String, Text, Time
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, Numeric, String, Text, Time, UniqueConstraint
 from sqlalchemy import JSON
 from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.types import TypeDecorator, UserDefinedType
+from sqlalchemy.types import UserDefinedType
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
@@ -188,6 +188,28 @@ class Conversation(Base):
     messages: Mapped[list["Message"]] = relationship(back_populates="conversation", cascade="all, delete-orphan")
 
 
+class ConversationStateRecord(Base):
+    """Durable source of truth for the active state of one conversation."""
+
+    __tablename__ = "conversation_states"
+
+    conversation_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("conversations.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    state_json: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
+
+
 class Message(Base):
     __tablename__ = "messages"
 
@@ -199,6 +221,7 @@ class Message(Base):
     emotion: Mapped[str | None] = mapped_column(String(32), nullable=True)
     intent: Mapped[str | None] = mapped_column(String(32), nullable=True)
     mode: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    source: Mapped[str] = mapped_column(String(32), nullable=False, default="text")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
 
     conversation: Mapped["Conversation"] = relationship(back_populates="messages")
@@ -237,6 +260,48 @@ class Memory(Base):
     source_item_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class MemorySearchDocument(Base):
+    """User-scoped semantic projection used by the unified Memory Manager.
+
+    Source tables remain authoritative. This table is a rebuildable search
+    index spanning every conversational memory domain.
+    """
+
+    __tablename__ = "memory_search_documents"
+    __table_args__ = (
+        UniqueConstraint("user_id", "source_type", "source_id", name="uq_memory_search_source"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    source_type: Mapped[str] = mapped_column(String(32), index=True)
+    source_id: Mapped[str] = mapped_column(String(64))
+    title: Mapped[str] = mapped_column(String(500))
+    content: Mapped[str] = mapped_column(Text)
+    metadata_json: Mapped[dict | list | None] = mapped_column("metadata", JSON, nullable=True)
+    embedding: Mapped[list[float] | str] = mapped_column(EmbeddingVector, nullable=False)
+    bucket_0: Mapped[str] = mapped_column(String(16), index=True)
+    bucket_1: Mapped[str] = mapped_column(String(16), index=True)
+    bucket_2: Mapped[str] = mapped_column(String(16), index=True)
+    bucket_3: Mapped[str] = mapped_column(String(16), index=True)
+    source_updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    indexed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class MemoryIndexStatus(Base):
+    """Tracks completion of the one-time legacy-data semantic backfill."""
+
+    __tablename__ = "memory_index_status"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    schema_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    completed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
 
 
 class KnowledgeEntity(Base):

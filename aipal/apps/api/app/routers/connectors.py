@@ -12,7 +12,6 @@ from ..rate_limit import rate_limit_dependency
 from ..schemas import ConnectedAccountCreate, ConnectedAccountResponse, ConnectedItemImport, ConnectedItemResponse, ExternalCommitmentResponse
 from ..services.connectors_service import (
     connected_data_summary,
-    create_commitment_from_item,
     create_connected_account,
     delete_connected_account,
     delete_connected_data,

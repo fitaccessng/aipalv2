@@ -85,8 +85,24 @@ async def init_db() -> None:
                 "ADD COLUMN IF NOT EXISTS completed_at TIMESTAMP WITH TIME ZONE NULL"
             )
             await conn.exec_driver_sql(
+                "ALTER TABLE messages "
+                "ADD COLUMN IF NOT EXISTS source VARCHAR(32) NOT NULL DEFAULT 'text'"
+            )
+            await conn.exec_driver_sql(
                 "ALTER TABLE reflections "
                 "ADD COLUMN IF NOT EXISTS goal_id UUID NULL"
+            )
+            await conn.exec_driver_sql(
+                "ALTER TABLE reflections "
+                "ADD COLUMN IF NOT EXISTS summary TEXT NULL"
+            )
+            await conn.exec_driver_sql(
+                "ALTER TABLE reflections "
+                "ADD COLUMN IF NOT EXISTS metadata JSON NULL"
+            )
+            await conn.exec_driver_sql(
+                "ALTER TABLE reflections "
+                "ADD COLUMN IF NOT EXISTS score JSON NULL"
             )
             await conn.exec_driver_sql("CREATE INDEX IF NOT EXISTS ix_tasks_goal_id ON tasks (goal_id)")
             await conn.exec_driver_sql("CREATE INDEX IF NOT EXISTS ix_tasks_parent_task_id ON tasks (parent_task_id)")

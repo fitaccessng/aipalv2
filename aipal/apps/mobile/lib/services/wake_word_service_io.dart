@@ -4,10 +4,7 @@ import 'wake_word_engine.dart';
 
 /// Foreground OpenWakeWord listener for "Hi Pal" (iOS native; Android uses background FGS).
 class WakeWordService {
-  WakeWordService({
-    required this.onWake,
-    this.shouldSuppress,
-  });
+  WakeWordService({required this.onWake, this.shouldSuppress});
 
   final VoidCallback onWake;
   final bool Function()? shouldSuppress;

@@ -10,7 +10,7 @@ from sqlalchemy import select
 
 from app.db import async_session
 from app.main import app
-from app.models import Goal, GrowthPlan, Habit, Memory, Task
+from app.models import Goal, Habit, Memory, Task
 from app.services.coaching_service import detect_coaching_opportunity
 from app.services.mode_router import classify_mode
 from app.services.habit_service import detect_habit_signal

@@ -15,7 +15,8 @@ from ..auth import get_current_user
 from ..config import get_settings
 from ..db import get_db
 from ..models import User
-from ..safety import crisis_reply, is_crisis_likely
+from ..conversation.contracts import InputModality
+from ..conversation.service import run_conversation
 from ..schemas import (
     AudioTurnResponse,
     ConversationSessionSummary,
@@ -30,16 +31,19 @@ from ..schemas import (
     TtsResponse,
     TtsVoiceOption,
 )
-from ..services.companion_orchestrator import run_turn as run_companion_turn
 from ..services import conversation as conv_svc
 from ..services.proactive_conversation_service import get_or_create_preferences
-from ..stt import transcribe_path
+from ..services.turn_detection import create_semantic_endpoint_classifier
+from ..stt import transcribe_path_with_meta
 from ..tts import synthesize, voice_options
 from ..rate_limit import rate_limit_dependency
 
 router = APIRouter(tags=["turn"], dependencies=[Depends(rate_limit_dependency("turn", limit=60))])
 log = logging.getLogger("aipal.turn")
 DEBUG_LOG = "/home/dev/.cursor/debug-60ce92.log"
+# Compatibility seam for existing uploaded-audio tests and provider adapters.
+# The default target preserves metadata; patched legacy providers may return text.
+transcribe_path = transcribe_path_with_meta
 
 
 def _session_uuid(session_id: str) -> uuid.UUID:
@@ -71,38 +75,35 @@ async def _reply_for_text(
     user: User,
     text: str,
     session_id: str | None = None,
-) -> tuple[str, bool, list[str], str, PlanDraftResponse | None]:
+) -> tuple[str, bool, list[str], str, PlanDraftResponse | None, str]:
     """Compatibility adapter for the legacy /turn/text response shape.
 
     All real companion reasoning now flows through CompanionOrchestrator so
     text, audio, companion, and websocket turns share the same response service.
     """
-    if is_crisis_likely(text):
-        sid = session_id or str(uuid.uuid4())
-        return crisis_reply(), True, [], sid, None
-
     conversation_id = _session_uuid(session_id) if session_id else None
-    result = await run_companion_turn(
+    result = await run_conversation(
         db,
         user,
         text,
         conversation_id=conversation_id,
-        source="text",
+        modality=InputModality.TEXT,
     )
     tool_actions = [
         str(action.get("label") or action.get("type") or "")
-        for action in result.get("suggested_actions", [])
+        for action in result.suggested_actions
         if isinstance(action, dict) and (action.get("label") or action.get("type"))
     ]
     response_session_id = session_id or (
-        str(result["conversation_id"]) if result.get("conversation_id") else str(uuid.uuid4())
+        str(result.conversation_id) if result.conversation_id else str(uuid.uuid4())
     )
     return (
-        str(result["reply"]),
-        False,
+        result.reply,
+        result.crisis,
         tool_actions,
         response_session_id,
-        result.get("plan_draft"),
+        result.plan_draft,
+        result.ui_state,
     )
 
 
@@ -144,14 +145,14 @@ async def text_turn(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    reply, crisis, tool_actions, sid, draft = await _reply_for_text(db, user, body.text, body.session_id)
+    reply, crisis, tool_actions, sid, draft, ui_state = await _reply_for_text(db, user, body.text, body.session_id)
     preferences = await get_or_create_preferences(db, user.id)
     return TextTurnResponse(
         reply=reply,
         assistantMessage=reply,
         speak=False,
         voiceId=preferences.tts_voice,
-        uiState="idle",
+        uiState=ui_state,
         crisis=crisis,
         tool_actions=tool_actions,
         session_id=sid,
@@ -186,7 +187,15 @@ async def audio_turn(
         Path(tmp_path).write_bytes(raw)
         try:
             stt_t0 = time.monotonic()
-            transcript = await asyncio.to_thread(transcribe_path, tmp_path)
+            transcribed = await asyncio.to_thread(transcribe_path, tmp_path)
+            if isinstance(transcribed, tuple):
+                transcript, stt_meta = transcribed
+            else:
+                transcript = str(transcribed or "")
+                stt_meta = {
+                    "stt_language": "unknown",
+                    "stt_language_confidence": 0.0,
+                }
             stt_ms = int((time.monotonic() - stt_t0) * 1000)
         except Exception:
             log.exception("Audio transcription failed")
@@ -211,28 +220,16 @@ async def audio_turn(
             session_id=session_id,
         )
     transcript_text = transcript.strip()
-    words = transcript_text.split()
-    short_greetings = {"hi", "hey", "hello", "yo", "aipal", "pal"}
-    if len(words) <= 1 and transcript_text.lower().strip(".,!?") not in short_greetings:
-        return AudioTurnResponse(
-            transcript=transcript_text,
-            reply=f"I only caught “{transcript_text}”. Say the full thought again and I’ll listen before I respond.",
-            assistantMessage=f"I only caught “{transcript_text}”. Say the full thought again and I’ll listen before I respond.",
-            speak=False,
-            uiState="listening",
-            crisis=False,
-            tool_actions=[],
-            session_id=session_id,
-        )
 
     try:
         llm_t0 = time.monotonic()
-        result = await run_companion_turn(
+        result = await run_conversation(
             db,
             user,
             transcript_text,
             conversation_id=_session_uuid(session_id) if session_id else None,
-            source="voice",
+            modality=InputModality.UPLOADED_AUDIO,
+            source_context={"stt": stt_meta},
         )
         llm_ms = int((time.monotonic() - llm_t0) * 1000)
     except Exception:
@@ -248,7 +245,7 @@ async def audio_turn(
             tool_actions=[],
             session_id=session_id,
         )
-    reply = str(result["reply"])
+    reply = result.reply
     try:
         tts_t0 = time.monotonic()
         preferences = await get_or_create_preferences(db, user.id)
@@ -275,21 +272,21 @@ async def audio_turn(
         assistantMessage=reply,
         speak=bool(audio_bytes),
         voiceId=preferences.tts_voice,
-        uiState="speaking" if audio_bytes else "idle",
+        uiState=result.ui_state or ("speaking" if audio_bytes else "idle"),
         crisis=False,
         tool_actions=[],
-        plan_draft=result["plan_draft"],
+        plan_draft=result.plan_draft,
         draft_confirmed=False,
-        session_id=str(result["conversation_id"]) if result.get("conversation_id") else session_id,
+        session_id=str(result.conversation_id) if result.conversation_id else session_id,
         audio_base64=base64.b64encode(audio_bytes).decode("ascii") if audio_bytes else None,
         audio_mime=audio_mime if audio_bytes else None,
-        mode=str(result["mode"]),
-        emotion=EmotionResponse(**result["emotion"]),
-        memories_used=[MemoryUsageResponse(**m) for m in result["memories_used"]],
-        suggested_actions=[SuggestedActionResponse(**a) for a in result["suggested_actions"]],
-        requires_confirmation=bool(result["requires_confirmation"]),
-        confirmation_prompt=result["confirmation_prompt"],
-        conversation_id=result["conversation_id"],
+        mode=result.mode,
+        emotion=EmotionResponse(**result.emotion),
+        memories_used=[MemoryUsageResponse(**m) for m in result.memories_used],
+        suggested_actions=[SuggestedActionResponse(**a) for a in result.suggested_actions],
+        requires_confirmation=result.requires_confirmation,
+        confirmation_prompt=result.confirmation_prompt,
+        conversation_id=result.conversation_id,
     )
 
 
@@ -338,6 +335,13 @@ async def voice_capabilities(
     tts_provider = (settings.tts_provider or "edge").lower()
     stt_provider = (settings.stt_provider or "whisper_stream").lower()
     realtime_provider = (settings.realtime_voice_provider or "").strip()
+    endpoint_classifier = create_semantic_endpoint_classifier()
+    from ..services.turn_detection import HybridTurnDetector
+
+    vad_diagnostics = HybridTurnDetector().diagnostics()
+    from ..conversation.topic_transition import get_topic_classifier
+
+    topic_classifier = get_topic_classifier()
     return {
         "transport": settings.live_voice_transport,
         "live_voice_v2": settings.live_voice_v2,
@@ -353,6 +357,35 @@ async def voice_capabilities(
             },
             "streaming_partials": settings.live_voice_v2,
             "automatic_language_detection": True,
+        },
+        "endpointing": {
+            "provider": endpoint_classifier.name,
+            "model": getattr(endpoint_classifier, "model_name", settings.semantic_endpointing_model),
+            "version": getattr(endpoint_classifier, "model_version", settings.semantic_endpointing_model),
+            "source": getattr(endpoint_classifier, "model_source", settings.semantic_endpointing_model_source),
+            "size": getattr(endpoint_classifier, "model_size", "small-local-hybrid"),
+            "device": settings.semantic_endpointing_model_device,
+            "supported_languages": [
+                item.strip()
+                for item in settings.semantic_endpointing_supported_languages.split(",")
+                if item.strip()
+            ],
+            "fallback_active": getattr(endpoint_classifier, "fallback_active", False),
+            "fallback_mode": settings.semantic_endpointing_fallback_mode,
+            "production_fallback_policy": settings.semantic_endpointing_production_fallback_policy,
+            "warm_start_ms": getattr(endpoint_classifier, "warm_start_ms", None),
+            "cold_start_ms": getattr(endpoint_classifier, "cold_start_ms", None),
+            "latency_summary": getattr(endpoint_classifier, "latency_summary", lambda: {})(),
+        },
+        "neural_vad": vad_diagnostics,
+        "topic_classifier": {
+            "provider": topic_classifier.provider,
+            "model": topic_classifier.model_name,
+            "version": topic_classifier.model_version,
+            "device": settings.topic_classifier_device,
+            "fallback_active": topic_classifier.fallback_active,
+            "max_paused_topics": settings.topic_classifier_max_paused_topics,
+            "latency_summary": topic_classifier.latency_summary(),
         },
         "tts": {
             "provider": tts_provider,

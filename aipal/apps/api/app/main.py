@@ -109,6 +109,93 @@ async def _prewarm_whisper() -> None:
         log.exception("Whisper STT pre-warm failed; first turn may be slow")
 
 
+async def _prewarm_endpointing() -> None:
+    if not settings.live_voice_v2:
+        return
+    try:
+        from .services.turn_detection import EndpointContext, create_semantic_endpoint_classifier
+
+        classifier = create_semantic_endpoint_classifier()
+        sample = classifier.classify(
+            "Schedule a meeting tomorrow at 10",
+            EndpointContext(
+                current_intent="schedule_meeting",
+                detected_language="en",
+                language_confidence=0.98,
+                languages=("en",),
+            ),
+        )
+        if classifier.fallback_active and settings.semantic_endpointing_production_fallback_policy == "fail_closed":
+            raise RuntimeError("Semantic endpointing fallback is not permitted in this environment")
+        log.info(
+            "Semantic endpointing pre-warmed (provider=%s version=%s source=%s label=%s confidence=%.3f warm_start_ms=%s cold_start_ms=%s latency=%s)",
+            classifier.name,
+            getattr(classifier, "model_version", "unknown"),
+            getattr(classifier, "model_source", settings.semantic_endpointing_model_source),
+            sample.label,
+            sample.confidence,
+            getattr(classifier, "warm_start_ms", None),
+            getattr(classifier, "cold_start_ms", None),
+            getattr(classifier, "latency_summary", lambda: {})(),
+        )
+        from .conversation.topic_transition import get_topic_classifier
+
+        topic_classifier = get_topic_classifier()
+        if (
+            topic_classifier.fallback_active
+            and settings.topic_classifier_production_fallback_policy
+            == "fail_closed"
+        ):
+            raise RuntimeError(
+                "Semantic topic-classifier fallback is not permitted"
+            )
+        topic_classifier.similarities(
+            "Make it Friday instead",
+            ["Schedule a meeting with Stephen tomorrow"],
+        )
+        log.info(
+            "Semantic topic classifier pre-warmed (provider=%s model=%s version=%s preload_ms=%s latency=%s)",
+            topic_classifier.provider,
+            topic_classifier.model_name,
+            topic_classifier.model_version,
+            topic_classifier.preload_ms,
+            topic_classifier.latency_summary(),
+        )
+    except Exception:
+        log.exception("Semantic endpointing pre-warm failed; first turn may be slow")
+        if (
+            settings.aipal_env.lower() in {"production", "prod"}
+            and settings.semantic_endpointing_production_fallback_policy == "fail_closed"
+        ):
+            raise
+
+
+async def _prewarm_neural_vad() -> None:
+    """Validate the authoritative acoustic model before accepting live sessions."""
+    if not settings.live_voice_v2:
+        return
+    try:
+        from .services.turn_detection import create_speech_probability_provider
+
+        provider = await asyncio.to_thread(create_speech_probability_provider)
+        await asyncio.to_thread(provider.score, b"\x00" * 1_280)
+        diagnostics = provider.diagnostics()
+        if (
+            diagnostics.get("fallback_active")
+            and settings.aipal_env.lower() in {"production", "prod"}
+            and settings.neural_vad_production_fallback_policy == "fail_closed"
+        ):
+            raise RuntimeError("Neural VAD fallback is not permitted in production")
+        log.info("Neural VAD pre-warmed: %s", diagnostics)
+    except Exception:
+        log.exception("Neural VAD pre-warm failed")
+        if (
+            settings.aipal_env.lower() in {"production", "prod"}
+            and settings.neural_vad_production_fallback_policy == "fail_closed"
+        ):
+            raise
+
+
 async def _notification_dispatcher_loop() -> None:
     if not settings.notification_dispatcher_enabled:
         return
@@ -131,6 +218,8 @@ async def _notification_dispatcher_loop() -> None:
 async def lifespan(app: FastAPI):
     await init_db()
     await _prewarm_whisper()
+    await _prewarm_neural_vad()
+    await _prewarm_endpointing()
     dispatcher_task = asyncio.create_task(_notification_dispatcher_loop())
     log.info("AIpal API v2 started")
     try:

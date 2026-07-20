@@ -5,10 +5,7 @@ import '../providers/app_state.dart';
 import 'task_detail_screen.dart';
 
 class GoalDetailScreen extends StatefulWidget {
-  const GoalDetailScreen({
-    super.key,
-    required this.goalId,
-  });
+  const GoalDetailScreen({super.key, required this.goalId});
 
   final String goalId;
 
@@ -76,11 +73,13 @@ class _GoalDetailScreenState extends State<GoalDetailScreen> {
             final data = snapshot.data;
             final goal = (data?['goal'] as Map?)?.cast<String, dynamic>();
             final tasks =
-                (data?['linked_tasks'] as List?)?.cast<Map<String, dynamic>>() ??
-                    [];
+                (data?['linked_tasks'] as List?)
+                    ?.cast<Map<String, dynamic>>() ??
+                [];
             final reflections =
-                (data?['linked_reflections'] as List?)?.cast<Map<String, dynamic>>() ??
-                    [];
+                (data?['linked_reflections'] as List?)
+                    ?.cast<Map<String, dynamic>>() ??
+                [];
 
             return Column(
               children: [
@@ -109,7 +108,10 @@ class _GoalDetailScreenState extends State<GoalDetailScreen> {
                             const SizedBox(height: 2),
                             const Text(
                               'Linked tasks and reflections',
-                              style: TextStyle(fontSize: 13, color: Color(0xFF575C6B)),
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: Color(0xFF575C6B),
+                              ),
                             ),
                           ],
                         ),
@@ -127,7 +129,9 @@ class _GoalDetailScreenState extends State<GoalDetailScreen> {
                     child: ListView(
                       padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
                       children: [
-                        if (snapshot.connectionState == ConnectionState.waiting && goal == null)
+                        if (snapshot.connectionState ==
+                                ConnectionState.waiting &&
+                            goal == null)
                           const Padding(
                             padding: EdgeInsets.symmetric(vertical: 80),
                             child: Center(child: CircularProgressIndicator()),
@@ -141,19 +145,35 @@ class _GoalDetailScreenState extends State<GoalDetailScreen> {
                                   spacing: 8,
                                   runSpacing: 8,
                                   children: [
-                                    _Chip(label: goal?['status']?.toString() ?? 'active'),
-                                    if ((goal?['life_area']?.toString() ?? '').isNotEmpty)
-                                      _Chip(label: goal!['life_area'].toString()),
-                                    _Chip(label: goal?['priority']?.toString() ?? 'medium'),
-                                    if ((goal?['target_date']?.toString() ?? '').isNotEmpty)
+                                    _Chip(
+                                      label:
+                                          goal?['status']?.toString() ??
+                                          'active',
+                                    ),
+                                    if ((goal?['life_area']?.toString() ?? '')
+                                        .isNotEmpty)
                                       _Chip(
-                                        label: goal!['target_date'].toString().split('T').first,
+                                        label: goal!['life_area'].toString(),
+                                      ),
+                                    _Chip(
+                                      label:
+                                          goal?['priority']?.toString() ??
+                                          'medium',
+                                    ),
+                                    if ((goal?['target_date']?.toString() ?? '')
+                                        .isNotEmpty)
+                                      _Chip(
+                                        label: goal!['target_date']
+                                            .toString()
+                                            .split('T')
+                                            .first,
                                       ),
                                   ],
                                 ),
                                 const SizedBox(height: 14),
                                 Text(
-                                  goal?['description']?.toString().isNotEmpty == true
+                                  goal?['description']?.toString().isNotEmpty ==
+                                          true
                                       ? goal!['description'].toString()
                                       : 'No description added yet.',
                                   style: const TextStyle(
@@ -171,12 +191,18 @@ class _GoalDetailScreenState extends State<GoalDetailScreen> {
                                       onPressed: goal == null
                                           ? null
                                           : () => _addLinkedTask(goal),
-                                      icon: const Icon(Icons.add_task_rounded, size: 18),
+                                      icon: const Icon(
+                                        Icons.add_task_rounded,
+                                        size: 18,
+                                      ),
                                       label: const Text('Add linked task'),
                                     ),
                                     OutlinedButton.icon(
                                       onPressed: () => _refresh(),
-                                      icon: const Icon(Icons.sync_rounded, size: 18),
+                                      icon: const Icon(
+                                        Icons.sync_rounded,
+                                        size: 18,
+                                      ),
                                       label: const Text('Refresh'),
                                     ),
                                   ],
@@ -191,7 +217,9 @@ class _GoalDetailScreenState extends State<GoalDetailScreen> {
                           ),
                           const SizedBox(height: 12),
                           if (tasks.isEmpty)
-                            const _EmptyCard(text: 'No tasks are linked to this goal yet.')
+                            const _EmptyCard(
+                              text: 'No tasks are linked to this goal yet.',
+                            )
                           else
                             ...tasks.map(
                               (task) => _LinkedTaskCard(
@@ -214,7 +242,10 @@ class _GoalDetailScreenState extends State<GoalDetailScreen> {
                           ),
                           const SizedBox(height: 12),
                           if (reflections.isEmpty)
-                            const _EmptyCard(text: 'No reflections are linked to this goal yet.')
+                            const _EmptyCard(
+                              text:
+                                  'No reflections are linked to this goal yet.',
+                            )
                           else
                             ...reflections.map(
                               (reflection) => _LinkedReflectionCard(
@@ -223,7 +254,8 @@ class _GoalDetailScreenState extends State<GoalDetailScreen> {
                                   Navigator.of(context).push(
                                     MaterialPageRoute(
                                       builder: (_) => ReflectionDetailScreen(
-                                        reflectionId: reflection['id'].toString(),
+                                        reflectionId: reflection['id']
+                                            .toString(),
                                       ),
                                     ),
                                   );
@@ -245,10 +277,7 @@ class _GoalDetailScreenState extends State<GoalDetailScreen> {
 }
 
 class ReflectionDetailScreen extends StatefulWidget {
-  const ReflectionDetailScreen({
-    super.key,
-    required this.reflectionId,
-  });
+  const ReflectionDetailScreen({super.key, required this.reflectionId});
 
   final String reflectionId;
 
@@ -304,8 +333,10 @@ class _ReflectionDetailScreenState extends State<ReflectionDetailScreen> {
           future: _detailFuture,
           builder: (context, snapshot) {
             final data = snapshot.data;
-            final reflection = (data?['reflection'] as Map?)?.cast<String, dynamic>();
-            final goal = (data?['linked_goal'] as Map?)?.cast<String, dynamic>();
+            final reflection = (data?['reflection'] as Map?)
+                ?.cast<String, dynamic>();
+            final goal = (data?['linked_goal'] as Map?)
+                ?.cast<String, dynamic>();
 
             return Column(
               children: [
@@ -334,7 +365,10 @@ class _ReflectionDetailScreenState extends State<ReflectionDetailScreen> {
                             const SizedBox(height: 2),
                             const Text(
                               'Wins, challenges, lessons, and mood',
-                              style: TextStyle(fontSize: 13, color: Color(0xFF575C6B)),
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: Color(0xFF575C6B),
+                              ),
                             ),
                           ],
                         ),
@@ -352,7 +386,9 @@ class _ReflectionDetailScreenState extends State<ReflectionDetailScreen> {
                     child: ListView(
                       padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
                       children: [
-                        if (snapshot.connectionState == ConnectionState.waiting && reflection == null)
+                        if (snapshot.connectionState ==
+                                ConnectionState.waiting &&
+                            reflection == null)
                           const Padding(
                             padding: EdgeInsets.symmetric(vertical: 80),
                             child: Center(child: CircularProgressIndicator()),
@@ -366,20 +402,46 @@ class _ReflectionDetailScreenState extends State<ReflectionDetailScreen> {
                                   spacing: 8,
                                   runSpacing: 8,
                                   children: [
-                                    _Chip(label: reflection?['mood']?.toString() ?? 'neutral'),
-                                    if (goal != null) _Chip(label: goal['title']?.toString() ?? 'Linked goal'),
+                                    _Chip(
+                                      label:
+                                          reflection?['mood']?.toString() ??
+                                          'neutral',
+                                    ),
+                                    if (goal != null)
+                                      _Chip(
+                                        label:
+                                            goal['title']?.toString() ??
+                                            'Linked goal',
+                                      ),
                                   ],
                                 ),
                                 const SizedBox(height: 14),
-                                if ((reflection?['wins']?.toString() ?? '').isNotEmpty)
-                                  _Block(label: 'Wins', value: reflection!['wins'].toString()),
-                                if ((reflection?['challenges']?.toString() ?? '').isNotEmpty)
-                                  _Block(label: 'Challenges', value: reflection!['challenges'].toString()),
-                                if ((reflection?['lessons']?.toString() ?? '').isNotEmpty)
-                                  _Block(label: 'Lessons', value: reflection!['lessons'].toString()),
-                                if ((reflection?['wins']?.toString() ?? '').isEmpty &&
-                                    (reflection?['challenges']?.toString() ?? '').isEmpty &&
-                                    (reflection?['lessons']?.toString() ?? '').isEmpty)
+                                if ((reflection?['wins']?.toString() ?? '')
+                                    .isNotEmpty)
+                                  _Block(
+                                    label: 'Wins',
+                                    value: reflection!['wins'].toString(),
+                                  ),
+                                if ((reflection?['challenges']?.toString() ??
+                                        '')
+                                    .isNotEmpty)
+                                  _Block(
+                                    label: 'Challenges',
+                                    value: reflection!['challenges'].toString(),
+                                  ),
+                                if ((reflection?['lessons']?.toString() ?? '')
+                                    .isNotEmpty)
+                                  _Block(
+                                    label: 'Lessons',
+                                    value: reflection!['lessons'].toString(),
+                                  ),
+                                if ((reflection?['wins']?.toString() ?? '')
+                                        .isEmpty &&
+                                    (reflection?['challenges']?.toString() ??
+                                            '')
+                                        .isEmpty &&
+                                    (reflection?['lessons']?.toString() ?? '')
+                                        .isEmpty)
                                   const Text(
                                     'No reflection notes were added yet.',
                                     style: TextStyle(
@@ -395,7 +457,10 @@ class _ReflectionDetailScreenState extends State<ReflectionDetailScreen> {
                                   children: [
                                     FilledButton.icon(
                                       onPressed: () => _linkGoal(reflection),
-                                      icon: const Icon(Icons.flag_rounded, size: 18),
+                                      icon: const Icon(
+                                        Icons.flag_rounded,
+                                        size: 18,
+                                      ),
                                       label: const Text('Link to goal'),
                                     ),
                                     if (goal != null)
@@ -409,7 +474,10 @@ class _ReflectionDetailScreenState extends State<ReflectionDetailScreen> {
                                             ),
                                           );
                                         },
-                                        icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                                        icon: const Icon(
+                                          Icons.open_in_new_rounded,
+                                          size: 18,
+                                        ),
                                         label: const Text('Open goal'),
                                       ),
                                   ],
@@ -467,13 +535,10 @@ class _QuickTaskSheet extends StatelessWidget {
               width: double.infinity,
               child: FilledButton(
                 onPressed: () {
-                  Navigator.pop(
-                    context,
-                    {
-                      'title': titleController.text.trim(),
-                      'notes': notesController.text.trim(),
-                    },
-                  );
+                  Navigator.pop(context, {
+                    'title': titleController.text.trim(),
+                    'notes': notesController.text.trim(),
+                  });
                 },
                 child: const Text('Add Task'),
               ),
@@ -486,10 +551,7 @@ class _QuickTaskSheet extends StatelessWidget {
 }
 
 class _GoalPickerSheet extends StatelessWidget {
-  const _GoalPickerSheet({
-    required this.goals,
-    required this.currentGoalId,
-  });
+  const _GoalPickerSheet({required this.goals, required this.currentGoalId});
 
   final List<Map<String, dynamic>> goals;
   final String? currentGoalId;
@@ -569,7 +631,9 @@ class _GoalLinkOption extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
-        color: selected ? const Color(0xFFF1E9F5) : Colors.white.withValues(alpha: 0.7),
+        color: selected
+            ? const Color(0xFFFFF6CF)
+            : Colors.white.withValues(alpha: 0.7),
         borderRadius: BorderRadius.circular(22),
         child: InkWell(
           borderRadius: BorderRadius.circular(22),
@@ -585,7 +649,7 @@ class _GoalLinkOption extends StatelessWidget {
                     color: const Color(0xFFF4F1EB),
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: Icon(icon, color: const Color(0xFF6F5081), size: 20),
+                  child: Icon(icon, color: const Color(0xFFFFC815), size: 20),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -612,7 +676,7 @@ class _GoalLinkOption extends StatelessWidget {
                   ),
                 ),
                 if (selected)
-                  const Icon(Icons.check_rounded, color: Color(0xFF6F5081)),
+                  const Icon(Icons.check_rounded, color: Color(0xFFFFC815)),
               ],
             ),
           ),
@@ -674,10 +738,7 @@ class _SectionTitle extends StatelessWidget {
 }
 
 class _LinkedTaskCard extends StatelessWidget {
-  const _LinkedTaskCard({
-    required this.task,
-    required this.onTap,
-  });
+  const _LinkedTaskCard({required this.task, required this.onTap});
 
   final Map<String, dynamic> task;
   final VoidCallback onTap;
@@ -695,7 +756,7 @@ class _LinkedTaskCard extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: const Color(0xFFE6E1E6)),
+            border: Border.all(color: const Color(0xFFE6E1D6)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -728,10 +789,7 @@ class _LinkedTaskCard extends StatelessWidget {
 }
 
 class _LinkedReflectionCard extends StatelessWidget {
-  const _LinkedReflectionCard({
-    required this.reflection,
-    required this.onTap,
-  });
+  const _LinkedReflectionCard({required this.reflection, required this.onTap});
 
   final Map<String, dynamic> reflection;
   final VoidCallback onTap;
@@ -759,7 +817,7 @@ class _LinkedReflectionCard extends StatelessWidget {
                   ),
                   child: const Icon(
                     Icons.auto_stories_rounded,
-                    color: Color(0xFF6F5081),
+                    color: Color(0xFFFFC815),
                     size: 20,
                   ),
                 ),
@@ -769,7 +827,8 @@ class _LinkedReflectionCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        reflection['type']?.toString().toUpperCase() ?? 'REFLECTION',
+                        reflection['type']?.toString().toUpperCase() ??
+                            'REFLECTION',
                         style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w800,
@@ -787,7 +846,11 @@ class _LinkedReflectionCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Icon(Icons.arrow_forward_rounded, size: 18, color: Color(0xFF1B1C1A)),
+                const Icon(
+                  Icons.arrow_forward_rounded,
+                  size: 18,
+                  color: Color(0xFF1B1C1A),
+                ),
               ],
             ),
           ),
@@ -886,13 +949,17 @@ class _Block extends StatelessWidget {
             style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w800,
-              color: Color(0xFF6F5081),
+              color: Color(0xFFFFC815),
             ),
           ),
           const SizedBox(height: 3),
           Text(
             value,
-            style: const TextStyle(fontSize: 13.5, height: 1.5, color: Color(0xFF4B444D)),
+            style: const TextStyle(
+              fontSize: 13.5,
+              height: 1.5,
+              color: Color(0xFF4B444D),
+            ),
           ),
         ],
       ),
@@ -914,7 +981,7 @@ class _HeaderButton extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.75),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE6E1E6)),
+        border: Border.all(color: const Color(0xFFE6E1D6)),
       ),
       child: IconButton(
         icon: Icon(icon, color: const Color(0xFF1B1C1A)),
@@ -933,7 +1000,7 @@ class _SheetHandle extends StatelessWidget {
       width: 48,
       height: 5,
       decoration: BoxDecoration(
-        color: const Color(0xFFCEC3CE),
+        color: const Color(0xFFE8DFAF),
         borderRadius: BorderRadius.circular(999),
       ),
     );

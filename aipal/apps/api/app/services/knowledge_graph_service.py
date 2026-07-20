@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 import re
-from collections import Counter, defaultdict
+from collections import Counter
 from datetime import UTC, datetime
 from difflib import SequenceMatcher
 from uuid import UUID
 
-from sqlalchemy import and_, delete, func, or_, select
+from sqlalchemy import and_, delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..models import KnowledgeEdge, KnowledgeEntity, Memory, MemoryEntityLink
@@ -377,6 +377,8 @@ async def upsert_entity(
         existing.updated_at = _utcnow()
     await db.commit()
     await db.refresh(existing)
+    from .memory_manager import memory_manager
+    await memory_manager.index_row(db, existing)
     return existing
 
 
@@ -428,6 +430,8 @@ async def create_edge(
         row.updated_at = _utcnow()
     await db.commit()
     await db.refresh(row)
+    from .memory_manager import memory_manager
+    await memory_manager.index_row(db, row)
     return row
 
 

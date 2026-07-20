@@ -22,6 +22,7 @@
         delete: true
         rsync_opts:
           - "--exclude=.venv"
+          - "--exclude=.env"
           - "--exclude=__pycache__"
       become: false
 
@@ -37,6 +38,52 @@
         requirements: "{{ aipal_v2_deploy_dir }}/apps/api/requirements.txt"
         virtualenv: "{{ aipal_v2_deploy_dir }}/apps/api/.venv"
       become_user: "{{ aipal_service_user }}"
+
+    - name: Require production environment file
+      ansible.builtin.stat:
+        path: /etc/default/aipal-v2
+      register: aipal_v2_environment
+
+    - name: Fail when production environment is missing
+      ansible.builtin.fail:
+        msg: /etc/default/aipal-v2 is required before migrations or model preload
+      when: not aipal_v2_environment.stat.exists
+
+    - name: Run database migrations before service restart
+      ansible.builtin.shell: |
+        set -a
+        source /etc/default/aipal-v2
+        set +a
+        .venv/bin/alembic upgrade head
+      args:
+        chdir: "{{ aipal_v2_deploy_dir }}/apps/api"
+        executable: /bin/bash
+      become_user: "{{ aipal_service_user }}"
+      changed_when: false
+
+    - name: Preload and validate semantic embedding model
+      ansible.builtin.shell: |
+        set -a
+        source /etc/default/aipal-v2
+        set +a
+        .venv/bin/python scripts/preload_embedding_model.py
+      args:
+        chdir: "{{ aipal_v2_deploy_dir }}/apps/api"
+        executable: /bin/bash
+      become_user: "{{ aipal_service_user }}"
+      changed_when: false
+
+    - name: Backfill semantic memory projection
+      ansible.builtin.shell: |
+        set -a
+        source /etc/default/aipal-v2
+        set +a
+        .venv/bin/python scripts/backfill_memory_index.py
+      args:
+        chdir: "{{ aipal_v2_deploy_dir }}/apps/api"
+        executable: /bin/bash
+      become_user: "{{ aipal_service_user }}"
+      changed_when: false
 
     - name: Install systemd unit for v2
       ansible.builtin.template:

@@ -20,12 +20,15 @@ async def get_context_cache(user_id: str, conversation_id: str) -> dict[str, Any
     key = _cache_key(user_id, conversation_id)
     redis = _get_redis()
     if redis is not None:
-        raw = await redis.get(key)
-        if raw:
-            if isinstance(raw, bytes):
-                raw = raw.decode("utf-8")
-            return json.loads(raw)
-        return None
+        try:
+            raw = await redis.get(key)
+            if raw:
+                if isinstance(raw, bytes):
+                    raw = raw.decode("utf-8")
+                return json.loads(raw)
+            return None
+        except Exception:
+            _disable_redis()
 
     cached = _memory_cache.get(key)
     if cached is None:
@@ -43,10 +46,25 @@ async def set_context_cache(user_id: str, conversation_id: str, value: dict[str,
     payload = json.dumps(value, default=str)
     redis = _get_redis()
     if redis is not None:
-        await redis.set(key, payload, ex=ttl)
-        return
+        try:
+            await redis.set(key, payload, ex=ttl)
+            return
+        except Exception:
+            _disable_redis()
     _memory_cache[key] = (time.time() + ttl, json.loads(payload))
     _trim_memory_cache()
+
+
+async def delete_context_cache(user_id: str, conversation_id: str) -> None:
+    key = _cache_key(user_id, conversation_id)
+    redis = _get_redis()
+    if redis is not None:
+        try:
+            await redis.delete(key)
+            return
+        except Exception:
+            _disable_redis()
+    _memory_cache.pop(key, None)
 
 
 def _get_redis() -> Any | None:
@@ -63,6 +81,12 @@ def _get_redis() -> Any | None:
     except Exception:
         _redis_client = None
     return _redis_client
+
+
+def _disable_redis() -> None:
+    global _redis_client, _redis_checked
+    _redis_client = None
+    _redis_checked = True
 
 
 def _trim_memory_cache(max_entries: int = 512) -> None:

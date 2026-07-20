@@ -8,10 +8,8 @@ import 'package:record/record.dart';
 
 /// Shared OpenWakeWord pipeline for foreground and background isolates.
 class WakeWordEngine {
-  WakeWordEngine({
-    required this.onWake,
-    bool Function()? shouldSuppress,
-  }) : _shouldSuppress = shouldSuppress;
+  WakeWordEngine({required this.onWake, bool Function()? shouldSuppress})
+    : _shouldSuppress = shouldSuppress;
 
   final void Function() onWake;
   bool Function()? _shouldSuppress;
@@ -55,8 +53,7 @@ class WakeWordEngine {
     return completer.future;
   }
 
-  bool _isSuppressed() =>
-      _suppressed || (_shouldSuppress?.call() ?? false);
+  bool _isSuppressed() => _suppressed || (_shouldSuppress?.call() ?? false);
 
   Future<bool> ensureMicPermission() async {
     final status = await Permission.microphone.request();
@@ -81,7 +78,12 @@ class WakeWordEngine {
       return true;
     } catch (e, st) {
       lastInitError = e.toString();
-      developer.log('WakeWordEngine init failed', name: 'aipal.wake', error: e, stackTrace: st);
+      developer.log(
+        'WakeWordEngine init failed',
+        name: 'aipal.wake',
+        error: e,
+        stackTrace: st,
+      );
       return false;
     }
   }
@@ -97,11 +99,13 @@ class WakeWordEngine {
       if (_isSuppressed()) return;
       if (!await ensureMicPermission()) return;
 
-      final stream = await _recorder.startStream(const RecordConfig(
-        encoder: AudioEncoder.pcm16bits,
-        sampleRate: 16000,
-        numChannels: 1,
-      ));
+      final stream = await _recorder.startStream(
+        const RecordConfig(
+          encoder: AudioEncoder.pcm16bits,
+          sampleRate: 16000,
+          numChannels: 1,
+        ),
+      );
 
       _audioSub = stream.listen(_onPcm);
       _pollTimer ??= Timer.periodic(

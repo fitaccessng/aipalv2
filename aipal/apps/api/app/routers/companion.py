@@ -9,9 +9,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..auth import get_current_user
 from ..db import get_db
-from ..models import Conversation, ConversationTurn, Goal, Memory, Reflection, User, Message
+from ..models import Conversation, ConversationTurn, Goal, Reflection, User, Message
 from ..schemas import CompanionTurnRequest, CompanionTurnResponse, EmotionResponse, MemoryUsageResponse
-from ..services.companion_orchestrator import run_turn
+from ..conversation.contracts import InputModality
+from ..conversation.service import run_conversation
+from ..conversation.state import conversation_state_manager
 from ..services.companion_home_service import generate_companion_home_brief
 from ..services.proactive_conversation_service import get_or_create_preferences
 from ..services.goal_service import create_goal, delete_goal, list_active_goals, update_goal
@@ -67,29 +69,29 @@ async def companion_turn(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    result = await run_turn(
+    result = await run_conversation(
         db,
         user,
         body.message,
         conversation_id=body.conversation_id,
-        source=body.source,
+        modality=InputModality.LIVE_VOICE if body.source == "voice" else InputModality.TEXT,
         source_context=body.source_context,
     )
     preferences = await get_or_create_preferences(db, user.id)
     return CompanionTurnResponse(
-        reply=result["reply"],
-        assistantMessage=result["reply"],
+        reply=result.reply,
+        assistantMessage=result.reply,
         speak=False,
         voiceId=preferences.tts_voice,
-        uiState="idle",
-        mode=result["mode"],
-        emotion=EmotionResponse(**result["emotion"]),
-        memories_used=[MemoryUsageResponse(**m) for m in result["memories_used"]],
-        suggested_actions=result["suggested_actions"],
-        plan_draft=result["plan_draft"],
-        requires_confirmation=result["requires_confirmation"],
-        confirmation_prompt=result["confirmation_prompt"],
-        conversation_id=result["conversation_id"],
+        uiState=result.ui_state,
+        mode=result.mode,
+        emotion=EmotionResponse(**result.emotion),
+        memories_used=[MemoryUsageResponse(**m) for m in result.memories_used],
+        suggested_actions=result.suggested_actions,
+        plan_draft=result.plan_draft,
+        requires_confirmation=result.requires_confirmation,
+        confirmation_prompt=result.confirmation_prompt,
+        conversation_id=result.conversation_id,
     )
 
 
@@ -140,6 +142,11 @@ async def delete_conversation(
     await db.execute(
         delete(ConversationTurn).where(ConversationTurn.user_id == user.id, ConversationTurn.session_id == str(conversation_id))
     )
+    await conversation_state_manager.forget(
+        db,
+        user_id=user.id,
+        conversation_id=conversation_id,
+    )
     await db.delete(row)
     await db.commit()
     return {"ok": True}
@@ -159,6 +166,11 @@ async def clear_conversation_history(
                 ConversationTurn.user_id == user.id,
                 ConversationTurn.session_id == str(row.id),
             )
+        )
+        await conversation_state_manager.forget(
+            db,
+            user_id=user.id,
+            conversation_id=row.id,
         )
         await db.delete(row)
     await db.commit()

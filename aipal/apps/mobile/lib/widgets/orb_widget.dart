@@ -36,13 +36,17 @@ class _OrbWidgetState extends State<OrbWidget>
   Color get _coreColor {
     switch (widget.state) {
       case LiveState.resting:
-        return const Color(0xFF9B7EDE);
+        return const Color(0xFFFFC815);
       case LiveState.listening:
-        return const Color(0xFF326667);
+        return const Color(0xFF003B2B);
       case LiveState.thinking:
         return const Color(0xFF7EB8DA);
       case LiveState.speaking:
-        return const Color(0xFF6F5081);
+        return const Color(0xFFFFC815);
+      case LiveState.reconnecting:
+        return const Color(0xFFE8A838);
+      case LiveState.failed:
+        return const Color(0xFFD65A4A);
     }
   }
 

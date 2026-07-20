@@ -118,8 +118,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                             accent:
                                 row['status'] == 'sent' ||
                                     row['status'] == 'read'
-                                ? const Color(0xFF326667)
-                                : const Color(0xFF6F5081),
+                                ? const Color(0xFF003B2B)
+                                : const Color(0xFFFFC815),
                             onRead: () => _markRead(row['id'].toString()),
                             onDismiss: () => _dismiss(row['id'].toString()),
                           ),
@@ -272,7 +272,7 @@ class _NotificationRow extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFFFCFBF8),
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0xFFE6E1E6)),
+        border: Border.all(color: const Color(0xFFE6E1D6)),
       ),
       child: Row(
         children: [
@@ -315,13 +315,13 @@ class _NotificationRow extends StatelessWidget {
             tooltip: 'Mark read',
             onPressed: onRead,
             icon: const Icon(Icons.done_rounded),
-            color: const Color(0xFF326667),
+            color: const Color(0xFF003B2B),
           ),
           IconButton(
             tooltip: 'Dismiss',
             onPressed: onDismiss,
             icon: const Icon(Icons.close_rounded),
-            color: const Color(0xFF6F5081),
+            color: const Color(0xFFFFC815),
           ),
         ],
       ),
@@ -356,7 +356,7 @@ class _PreferenceToggle extends StatelessWidget {
         ),
         Switch(
           value: value,
-          activeThumbColor: const Color(0xFF326667),
+          activeThumbColor: const Color(0xFF003B2B),
           onChanged: onChanged,
         ),
       ],
@@ -377,7 +377,7 @@ class _EmptyNote extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFFF8F7F3),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE6E1E6)),
+        border: Border.all(color: const Color(0xFFE6E1D6)),
       ),
       child: Text(
         text,

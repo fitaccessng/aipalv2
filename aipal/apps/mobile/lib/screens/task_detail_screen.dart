@@ -5,10 +5,7 @@ import '../providers/app_state.dart';
 import 'goal_reflection_detail_screens.dart';
 
 class TaskDetailScreen extends StatefulWidget {
-  const TaskDetailScreen({
-    super.key,
-    required this.taskId,
-  });
+  const TaskDetailScreen({super.key, required this.taskId});
 
   final String taskId;
 
@@ -37,8 +34,12 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
 
   Future<void> _editTask(Map<String, dynamic> task) async {
     final appState = context.read<AppState>();
-    final titleController = TextEditingController(text: task['title']?.toString() ?? '');
-    final notesController = TextEditingController(text: task['notes']?.toString() ?? '');
+    final titleController = TextEditingController(
+      text: task['title']?.toString() ?? '',
+    );
+    final notesController = TextEditingController(
+      text: task['notes']?.toString() ?? '',
+    );
     final dueController = TextEditingController(
       text: task['due_at']?.toString().split('T').first ?? '',
     );
@@ -60,11 +61,11 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
 
     if (result == null) return;
     await appState.updateTask(
-          task['id'] as int,
-          title: result['title']?.toString(),
-          notes: result['notes']?.toString(),
-          dueAt: result['due_at'] as DateTime?,
-        );
+      task['id'] as int,
+      title: result['title']?.toString(),
+      notes: result['notes']?.toString(),
+      dueAt: result['due_at'] as DateTime?,
+    );
     if (!mounted) return;
     await _refresh();
   }
@@ -73,9 +74,9 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
     final appState = context.read<AppState>();
     final status = task['status']?.toString() ?? 'planned';
     await appState.updateTask(
-          task['id'] as int,
-          status: status == 'done' ? 'planned' : 'done',
-        );
+      task['id'] as int,
+      status: status == 'done' ? 'planned' : 'done',
+    );
     if (!mounted) return;
     await _refresh();
   }
@@ -88,8 +89,14 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
         title: const Text('Delete task?'),
         content: const Text('This removes the task permanently.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete'),
+          ),
         ],
       ),
     );
@@ -116,9 +123,9 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
 
     if (selected == null) return;
     await appState.updateTask(
-          task!['id'] as int,
-          goalId: selected.isEmpty ? null : selected,
-        );
+      task!['id'] as int,
+      goalId: selected.isEmpty ? null : selected,
+    );
     if (!mounted) return;
     await _refresh();
   }
@@ -154,8 +161,11 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
           builder: (context, snapshot) {
             final data = snapshot.data;
             final task = (data?['task'] as Map?)?.cast<String, dynamic>();
-            final goal = (data?['linked_goal'] as Map?)?.cast<String, dynamic>();
-            final subtasks = (data?['subtasks'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+            final goal = (data?['linked_goal'] as Map?)
+                ?.cast<String, dynamic>();
+            final subtasks =
+                (data?['subtasks'] as List?)?.cast<Map<String, dynamic>>() ??
+                [];
 
             return Column(
               children: [
@@ -186,7 +196,10 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                             const SizedBox(height: 2),
                             const Text(
                               'Edit, link, and keep the work organized',
-                              style: TextStyle(fontSize: 13, color: Color(0xFF575C6B)),
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: Color(0xFF575C6B),
+                              ),
                             ),
                           ],
                         ),
@@ -204,7 +217,9 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                     child: ListView(
                       padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
                       children: [
-                        if (snapshot.connectionState == ConnectionState.waiting && task == null)
+                        if (snapshot.connectionState ==
+                                ConnectionState.waiting &&
+                            task == null)
                           const Padding(
                             padding: EdgeInsets.symmetric(vertical: 80),
                             child: Center(child: CircularProgressIndicator()),
@@ -218,11 +233,25 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                                   spacing: 8,
                                   runSpacing: 8,
                                   children: [
-                                    _Chip(label: task?['status']?.toString() ?? 'planned'),
-                                    _Chip(label: task?['priority']?.toString() ?? 'medium'),
-                                    if ((task?['due_at']?.toString() ?? '').isNotEmpty)
-                                      _Chip(label: _formatDate(task?['due_at']?.toString())),
-                                    if ((goal?['title']?.toString() ?? '').isNotEmpty)
+                                    _Chip(
+                                      label:
+                                          task?['status']?.toString() ??
+                                          'planned',
+                                    ),
+                                    _Chip(
+                                      label:
+                                          task?['priority']?.toString() ??
+                                          'medium',
+                                    ),
+                                    if ((task?['due_at']?.toString() ?? '')
+                                        .isNotEmpty)
+                                      _Chip(
+                                        label: _formatDate(
+                                          task?['due_at']?.toString(),
+                                        ),
+                                      ),
+                                    if ((goal?['title']?.toString() ?? '')
+                                        .isNotEmpty)
                                       _Chip(label: goal!['title'].toString()),
                                   ],
                                 ),
@@ -243,30 +272,55 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                                   runSpacing: 10,
                                   children: [
                                     FilledButton.icon(
-                                      onPressed: task == null ? null : () => _toggleComplete(task),
-                                      icon: const Icon(Icons.done_rounded, size: 18),
+                                      onPressed: task == null
+                                          ? null
+                                          : () => _toggleComplete(task),
+                                      icon: const Icon(
+                                        Icons.done_rounded,
+                                        size: 18,
+                                      ),
                                       label: Text(
-                                        (task?['status']?.toString() ?? 'planned') == 'done'
+                                        (task?['status']?.toString() ??
+                                                    'planned') ==
+                                                'done'
                                             ? 'Mark open'
                                             : 'Mark done',
                                       ),
                                     ),
                                     OutlinedButton.icon(
-                                      onPressed: task == null ? null : () => _editTask(task),
-                                      icon: const Icon(Icons.edit_rounded, size: 18),
+                                      onPressed: task == null
+                                          ? null
+                                          : () => _editTask(task),
+                                      icon: const Icon(
+                                        Icons.edit_rounded,
+                                        size: 18,
+                                      ),
                                       label: const Text('Edit'),
                                     ),
                                     OutlinedButton.icon(
-                                      onPressed: task == null ? null : () => _linkGoal(task),
+                                      onPressed: task == null
+                                          ? null
+                                          : () => _linkGoal(task),
                                       icon: Icon(
-                                        goal == null ? Icons.flag_rounded : Icons.flag_outlined,
+                                        goal == null
+                                            ? Icons.flag_rounded
+                                            : Icons.flag_outlined,
                                         size: 18,
                                       ),
-                                      label: Text(goal == null ? 'Link goal' : 'Change goal'),
+                                      label: Text(
+                                        goal == null
+                                            ? 'Link goal'
+                                            : 'Change goal',
+                                      ),
                                     ),
                                     FilledButton.tonalIcon(
-                                      onPressed: task == null ? null : () => _deleteTask(task),
-                                      icon: const Icon(Icons.delete_rounded, size: 18),
+                                      onPressed: task == null
+                                          ? null
+                                          : () => _deleteTask(task),
+                                      icon: const Icon(
+                                        Icons.delete_rounded,
+                                        size: 18,
+                                      ),
                                       label: const Text('Delete'),
                                     ),
                                   ],
@@ -286,7 +340,9 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                             _GoalPreviewCard(
                               goal: goal,
                               onTap: () => _openGoal(goal),
-                              onClear: task == null ? null : () => _linkGoal(task),
+                              onClear: task == null
+                                  ? null
+                                  : () => _linkGoal(task),
                             ),
                           const SizedBox(height: 18),
                           _SectionTitle(
@@ -297,7 +353,9 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                           if (subtasks.isEmpty)
                             const _EmptyCard(text: 'No subtasks created yet.')
                           else
-                            ...subtasks.map((subtask) => _SubtaskCard(task: subtask)),
+                            ...subtasks.map(
+                              (subtask) => _SubtaskCard(task: subtask),
+                            ),
                         ],
                       ],
                     ),
@@ -353,14 +411,11 @@ class _TaskEditorSheet extends StatelessWidget {
               width: double.infinity,
               child: FilledButton(
                 onPressed: () {
-                  Navigator.pop(
-                    context,
-                    {
-                      'title': titleController.text.trim(),
-                      'notes': notesController.text.trim(),
-                      'due_at': _parseDate(dueController.text.trim()),
-                    },
-                  );
+                  Navigator.pop(context, {
+                    'title': titleController.text.trim(),
+                    'notes': notesController.text.trim(),
+                    'due_at': _parseDate(dueController.text.trim()),
+                  });
                 },
                 child: const Text('Save Task'),
               ),
@@ -382,10 +437,7 @@ class _TaskEditorSheet extends StatelessWidget {
 }
 
 class _GoalPickerSheet extends StatelessWidget {
-  const _GoalPickerSheet({
-    required this.goals,
-    required this.currentGoalId,
-  });
+  const _GoalPickerSheet({required this.goals, required this.currentGoalId});
 
   final List<Map<String, dynamic>> goals;
   final String? currentGoalId;
@@ -467,7 +519,9 @@ class _GoalOption extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
-        color: selected ? const Color(0xFFF4EAF7) : Colors.white.withValues(alpha: 0.68),
+        color: selected
+            ? const Color(0xFFFFF6CF)
+            : Colors.white.withValues(alpha: 0.68),
         borderRadius: BorderRadius.circular(20),
         child: InkWell(
           borderRadius: BorderRadius.circular(20),
@@ -483,7 +537,7 @@ class _GoalOption extends StatelessWidget {
                     color: const Color(0xFFF4F1EB),
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: Icon(icon, color: const Color(0xFF6F5081), size: 20),
+                  child: Icon(icon, color: const Color(0xFFFFC815), size: 20),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -510,7 +564,11 @@ class _GoalOption extends StatelessWidget {
                   ),
                 ),
                 if (selected)
-                  const Icon(Icons.check_rounded, color: Color(0xFF6F5081), size: 18),
+                  const Icon(
+                    Icons.check_rounded,
+                    color: Color(0xFFFFC815),
+                    size: 18,
+                  ),
               ],
             ),
           ),
@@ -550,7 +608,11 @@ class _GoalPreviewCard extends StatelessWidget {
                   color: const Color(0xFFF4F1EB),
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: const Icon(Icons.flag_rounded, color: Color(0xFF6F5081), size: 20),
+                child: const Icon(
+                  Icons.flag_rounded,
+                  color: Color(0xFFFFC815),
+                  size: 20,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -577,10 +639,7 @@ class _GoalPreviewCard extends StatelessWidget {
                 ),
               ),
               if (onClear != null)
-                TextButton(
-                  onPressed: onClear,
-                  child: const Text('Unlink'),
-                ),
+                TextButton(onPressed: onClear, child: const Text('Unlink')),
             ],
           ),
         ),
@@ -602,7 +661,7 @@ class _SubtaskCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.68),
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0xFFE6E1E6)),
+        border: Border.all(color: const Color(0xFFE6E1D6)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -633,10 +692,7 @@ class _SubtaskCard extends StatelessWidget {
 }
 
 class _HeaderButton extends StatelessWidget {
-  const _HeaderButton({
-    required this.icon,
-    required this.onTap,
-  });
+  const _HeaderButton({required this.icon, required this.onTap});
 
   final IconData icon;
   final VoidCallback onTap;
@@ -649,7 +705,7 @@ class _HeaderButton extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.75),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE6E1E6)),
+        border: Border.all(color: const Color(0xFFE6E1D6)),
       ),
       child: IconButton(
         icon: Icon(icon, color: const Color(0xFF1B1C1A)),
@@ -679,10 +735,7 @@ class _DetailCard extends StatelessWidget {
 }
 
 class _SectionTitle extends StatelessWidget {
-  const _SectionTitle({
-    required this.title,
-    required this.count,
-  });
+  const _SectionTitle({required this.title, required this.count});
 
   final String title;
   final int count;
@@ -751,7 +804,7 @@ class _EmptyCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.62),
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0xFFE6E1E6)),
+        border: Border.all(color: const Color(0xFFE6E1D6)),
       ),
       child: Text(
         text,
@@ -774,7 +827,7 @@ class _SheetHandle extends StatelessWidget {
       width: 48,
       height: 5,
       decoration: BoxDecoration(
-        color: const Color(0xFFCEC3CE),
+        color: const Color(0xFFE8DFAF),
         borderRadius: BorderRadius.circular(999),
       ),
     );

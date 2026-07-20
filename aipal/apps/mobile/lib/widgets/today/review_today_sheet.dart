@@ -21,7 +21,9 @@ class ReviewTodaySheet extends StatelessWidget {
     final total = summary?['total'] as int? ?? 0;
     final prompt = payload['prompt'] as String? ?? '';
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: DraggableScrollableSheet(
         expand: false,
         initialChildSize: 0.55,
@@ -32,26 +34,46 @@ class ReviewTodaySheet extends StatelessWidget {
             controller: scrollController,
             padding: const EdgeInsets.all(24),
             children: [
-              Text('Review your day', style: Theme.of(context).textTheme.titleLarge),
+              Text(
+                'Review your day',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
               const SizedBox(height: 8),
-              Text(payload['greeting'] as String? ?? '', style: TextStyle(color: Colors.white.withValues(alpha: 0.7))),
+              Text(
+                payload['greeting'] as String? ?? '',
+                style: TextStyle(color: Colors.white.withValues(alpha: 0.7)),
+              ),
               const SizedBox(height: 16),
-              Text('$done of $total tasks done', style: Theme.of(context).textTheme.titleMedium),
+              Text(
+                '$done of $total tasks done',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
               const SizedBox(height: 8),
               Text(prompt),
               if (openTasks.isNotEmpty) ...[
                 const SizedBox(height: 16),
-                Text('Still open', style: TextStyle(color: Colors.white.withValues(alpha: 0.55))),
-                ...openTasks.map((t) => ListTile(
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(t['title'] as String),
-                    )),
+                Text(
+                  'Still open',
+                  style: TextStyle(color: Colors.white.withValues(alpha: 0.55)),
+                ),
+                ...openTasks.map(
+                  (t) => ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(t['title'] as String),
+                  ),
+                ),
               ],
               const SizedBox(height: 24),
-              FilledButton(onPressed: onDefer, child: const Text('Carry to tomorrow')),
+              FilledButton(
+                onPressed: onDefer,
+                child: const Text('Carry to tomorrow'),
+              ),
               const SizedBox(height: 8),
-              OutlinedButton(onPressed: onGoLive, child: const Text('Go Live with AiPal')),
+              OutlinedButton(
+                onPressed: onGoLive,
+                child: const Text('Go Live with AiPal'),
+              ),
             ],
           );
         },

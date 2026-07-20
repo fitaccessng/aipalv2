@@ -24,6 +24,7 @@ from . import plan_draft as draft_svc
 from . import plan_intent
 from .conversation_state_manager import get_voice_session_state, update_voice_session_state
 from .today_item_service import parse_action_datetime
+from .tool_registry import ToolExecutionContext, tool_registry
 
 log = logging.getLogger("aipal.conversation_manager")
 
@@ -196,7 +197,18 @@ class ConversationManager:
         return None
 
     async def execute_action(self, db: AsyncSession, user: User, *, timezone: str | None = None) -> list[dict[str, Any]]:
-        return await draft_svc.confirm_draft(db, user.id, timezone=timezone or user.timezone or "UTC")
+        result = await tool_registry.execute(
+            ToolExecutionContext(
+                db=db,
+                user=user,
+                message="Confirm the pending planner draft.",
+                source="voice",
+                source_context={"tool": "planner_engine", "action": "confirm_draft", "timezone": timezone},
+            ),
+            "planner_engine",
+            {"action": "confirm_draft"},
+        )
+        return list((result.tool_result or {}).get("created") or [])
 
     async def confirm_pending_action(
         self,

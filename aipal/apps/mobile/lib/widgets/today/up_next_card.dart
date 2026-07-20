@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'task_category.dart';
 
-const Color _focusReadyAccent = Color(0xFF6F5081);
+const Color _focusReadyAccent = Color(0xFFFFC815);
 
 class UpNextCard extends StatelessWidget {
   const UpNextCard({
@@ -34,8 +34,8 @@ class UpNextCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(34),
         gradient: LinearGradient(
           colors: [
-            const Color(0xFF6F5081).withValues(alpha: 0.22),
-            const Color(0xFF326667).withValues(alpha: 0.14),
+            const Color(0xFFFFC815).withValues(alpha: 0.22),
+            const Color(0xFF003B2B).withValues(alpha: 0.14),
           ],
         ),
       ),
@@ -107,7 +107,7 @@ class UpNextCard extends StatelessWidget {
                     icon: const Icon(Icons.play_arrow_rounded, size: 20),
                     label: const Text('Start Focus'),
                     style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFF6F5081),
+                      backgroundColor: const Color(0xFFFFC815),
                       foregroundColor: Colors.white,
                       minimumSize: const Size.fromHeight(52),
                       shape: const StadiumBorder(),
@@ -157,11 +157,7 @@ class _CardHeader extends StatelessWidget {
             color: accent.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(16),
           ),
-          child: Icon(
-            Icons.flag_rounded,
-            color: accent,
-            size: 22,
-          ),
+          child: Icon(Icons.flag_rounded, color: accent, size: 22),
         ),
         const SizedBox(width: 12),
         const Expanded(
@@ -174,7 +170,7 @@ class _CardHeader extends StatelessWidget {
                   fontSize: 11,
                   fontWeight: FontWeight.w900,
                   letterSpacing: 1.4,
-                  color: Color(0xFF6F5081),
+                  color: Color(0xFFFFC815),
                 ),
               ),
               SizedBox(height: 3),
@@ -246,7 +242,7 @@ class _SubtasksPreview extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFFF8F7F3),
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0xFFE6E1E6)),
+        border: Border.all(color: const Color(0xFFE6E1D6)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -257,11 +253,13 @@ class _SubtasksPreview extends StatelessWidget {
               fontSize: 12,
               fontWeight: FontWeight.w900,
               letterSpacing: 0.8,
-              color: Color(0xFF6F5081),
+              color: Color(0xFFFFC815),
             ),
           ),
           const SizedBox(height: 8),
-          ...subtasks.take(4).map(
+          ...subtasks
+              .take(4)
+              .map(
                 (s) => Padding(
                   padding: const EdgeInsets.only(bottom: 6),
                   child: Row(
@@ -271,7 +269,7 @@ class _SubtasksPreview extends StatelessWidget {
                         '•',
                         style: TextStyle(
                           fontSize: 14,
-                          color: Color(0xFF6F5081),
+                          color: Color(0xFFFFC815),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -324,11 +322,7 @@ class _RoundActionButton extends StatelessWidget {
               shape: BoxShape.circle,
               border: Border.all(color: const Color(0xFFE3E2DF)),
             ),
-            child: Icon(
-              icon,
-              size: 21,
-              color: const Color(0xFF6F5081),
-            ),
+            child: Icon(icon, size: 21, color: const Color(0xFFFFC815)),
           ),
         ),
       ),

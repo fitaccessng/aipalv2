@@ -135,7 +135,7 @@ class _MeetingCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.groups_rounded, color: Color(0xFF326667)),
+              const Icon(Icons.groups_rounded, color: Color(0xFF003B2B)),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -168,7 +168,7 @@ class _MeetingCard extends StatelessWidget {
                 icon: const Icon(Icons.auto_awesome_rounded),
                 label: const Text('Prepare'),
                 style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF6F5081),
+                  backgroundColor: const Color(0xFFFFC815),
                   foregroundColor: Colors.white,
                 ),
               ),
@@ -200,7 +200,7 @@ class _InsightCard extends StatelessWidget {
         color: const Color(0xFFE7F5F5).withValues(alpha: 0.62),
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: const Color(0xFF326667).withValues(alpha: 0.14),
+          color: const Color(0xFF003B2B).withValues(alpha: 0.14),
         ),
       ),
       child: Column(
@@ -209,7 +209,7 @@ class _InsightCard extends StatelessWidget {
           Text(
             title,
             style: const TextStyle(
-              color: Color(0xFF326667),
+              color: Color(0xFF003B2B),
               fontWeight: FontWeight.w900,
             ),
           ),

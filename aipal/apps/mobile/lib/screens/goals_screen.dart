@@ -20,7 +20,8 @@ class _GoalsScreenState extends State<GoalsScreen> {
     _goalsFuture = _loadGoals();
   }
 
-  Future<List<dynamic>> _loadGoals() => context.read<AppState>().api.listGoals();
+  Future<List<dynamic>> _loadGoals() =>
+      context.read<AppState>().api.listGoals();
 
   Future<void> _refresh() async {
     if (!mounted) return;
@@ -31,10 +32,18 @@ class _GoalsScreenState extends State<GoalsScreen> {
 
   Future<void> _editGoal([Map<String, dynamic>? goal]) async {
     final api = context.read<AppState>().api;
-    final titleController = TextEditingController(text: goal?['title']?.toString() ?? '');
-    final descriptionController = TextEditingController(text: goal?['description']?.toString() ?? '');
-    final lifeAreaController = TextEditingController(text: goal?['life_area']?.toString() ?? '');
-    final targetDateController = TextEditingController(text: goal?['target_date']?.toString().split('T').first ?? '');
+    final titleController = TextEditingController(
+      text: goal?['title']?.toString() ?? '',
+    );
+    final descriptionController = TextEditingController(
+      text: goal?['description']?.toString() ?? '',
+    );
+    final lifeAreaController = TextEditingController(
+      text: goal?['life_area']?.toString() ?? '',
+    );
+    final targetDateController = TextEditingController(
+      text: goal?['target_date']?.toString().split('T').first ?? '',
+    );
     var status = goal?['status']?.toString() ?? 'active';
     var priority = goal?['priority']?.toString() ?? 'medium';
 
@@ -78,8 +87,14 @@ class _GoalsScreenState extends State<GoalsScreen> {
         title: const Text('Delete goal?'),
         content: const Text('This removes the goal permanently.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete'),
+          ),
         ],
       ),
     );
@@ -94,7 +109,7 @@ class _GoalsScreenState extends State<GoalsScreen> {
       backgroundColor: const Color(0xFFFAF9F5),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _editGoal(),
-        backgroundColor: const Color(0xFF6F5081),
+        backgroundColor: const Color(0xFFFFC815),
         foregroundColor: Colors.white,
         child: const Icon(Icons.add_rounded),
       ),
@@ -105,7 +120,10 @@ class _GoalsScreenState extends State<GoalsScreen> {
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
               child: Row(
                 children: [
-                  _HeaderButton(icon: Icons.arrow_back_rounded, onTap: () => Navigator.pop(context)),
+                  _HeaderButton(
+                    icon: Icons.arrow_back_rounded,
+                    onTap: () => Navigator.pop(context),
+                  ),
                   const SizedBox(width: 14),
                   const Expanded(
                     child: Column(
@@ -113,12 +131,20 @@ class _GoalsScreenState extends State<GoalsScreen> {
                       children: [
                         Text(
                           'Goals',
-                          style: TextStyle(fontFamily: 'Manrope', fontSize: 28, fontWeight: FontWeight.w800, color: Color(0xFF1B1C1A)),
+                          style: TextStyle(
+                            fontFamily: 'Manrope',
+                            fontSize: 28,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF1B1C1A),
+                          ),
                         ),
                         SizedBox(height: 2),
                         Text(
                           'Track what matters and keep your direction clear',
-                          style: TextStyle(fontSize: 13, color: Color(0xFF575C6B)),
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: Color(0xFF575C6B),
+                          ),
                         ),
                       ],
                     ),
@@ -152,8 +178,10 @@ class _GoalsScreenState extends State<GoalsScreen> {
                                   ),
                                 ),
                               ),
-                              onEdit: () => _editGoal(goal.cast<String, dynamic>()),
-                              onDelete: () => _deleteGoal(goal['id'].toString()),
+                              onEdit: () =>
+                                  _editGoal(goal.cast<String, dynamic>()),
+                              onDelete: () =>
+                                  _deleteGoal(goal['id'].toString()),
                             ),
                           ),
                       ],
@@ -200,7 +228,12 @@ class _GoalCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         goal['title']?.toString() ?? 'Untitled goal',
-                        style: const TextStyle(fontFamily: 'Manrope', fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF1B1C1A)),
+                        style: const TextStyle(
+                          fontFamily: 'Manrope',
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF1B1C1A),
+                        ),
                       ),
                     ),
                     _Chip(label: goal['status']?.toString() ?? 'active'),
@@ -208,7 +241,14 @@ class _GoalCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 if ((goal['description']?.toString() ?? '').isNotEmpty)
-                  Text(goal['description'].toString(), style: const TextStyle(fontSize: 13.5, height: 1.5, color: Color(0xFF4B444D))),
+                  Text(
+                    goal['description'].toString(),
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      height: 1.5,
+                      color: Color(0xFF4B444D),
+                    ),
+                  ),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
@@ -218,15 +258,23 @@ class _GoalCard extends StatelessWidget {
                       _Chip(label: goal['life_area'].toString()),
                     _Chip(label: goal['priority']?.toString() ?? 'medium'),
                     if ((goal['target_date']?.toString() ?? '').isNotEmpty)
-                      _Chip(label: goal['target_date'].toString().split('T').first),
+                      _Chip(
+                        label: goal['target_date'].toString().split('T').first,
+                      ),
                   ],
                 ),
                 const SizedBox(height: 12),
                 Wrap(
                   spacing: 8,
                   children: [
-                    OutlinedButton(onPressed: onEdit, child: const Text('Edit')),
-                    FilledButton.tonal(onPressed: onDelete, child: const Text('Delete')),
+                    OutlinedButton(
+                      onPressed: onEdit,
+                      child: const Text('Edit'),
+                    ),
+                    FilledButton.tonal(
+                      onPressed: onDelete,
+                      child: const Text('Delete'),
+                    ),
                   ],
                 ),
               ],
@@ -264,7 +312,11 @@ class _GoalEditorSheet extends StatelessWidget {
     var localStatus = status;
     var localPriority = priority;
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom + 16, left: 16, right: 16),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+        left: 16,
+        right: 16,
+      ),
       child: Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
@@ -278,13 +330,27 @@ class _GoalEditorSheet extends StatelessWidget {
             const SizedBox(height: 18),
             _Field(controller: titleController, label: 'Title'),
             const SizedBox(height: 12),
-            _Field(controller: descriptionController, label: 'Description', maxLines: 4),
+            _Field(
+              controller: descriptionController,
+              label: 'Description',
+              maxLines: 4,
+            ),
             const SizedBox(height: 12),
             Row(
               children: [
-                Expanded(child: _Field(controller: lifeAreaController, label: 'Life area')),
+                Expanded(
+                  child: _Field(
+                    controller: lifeAreaController,
+                    label: 'Life area',
+                  ),
+                ),
                 const SizedBox(width: 12),
-                Expanded(child: _Field(controller: targetDateController, label: 'Target date YYYY-MM-DD')),
+                Expanded(
+                  child: _Field(
+                    controller: targetDateController,
+                    label: 'Target date YYYY-MM-DD',
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 12),
@@ -330,17 +396,16 @@ class _GoalEditorSheet extends StatelessWidget {
               width: double.infinity,
               child: FilledButton(
                 onPressed: () {
-                  Navigator.pop(
-                    context,
-                    {
-                      'title': titleController.text.trim(),
-                      'description': descriptionController.text.trim(),
-                      'life_area': lifeAreaController.text.trim(),
-                      'target_date': targetDateController.text.trim().isEmpty ? null : targetDateController.text.trim(),
-                      'status': localStatus,
-                      'priority': localPriority,
-                    },
-                  );
+                  Navigator.pop(context, {
+                    'title': titleController.text.trim(),
+                    'description': descriptionController.text.trim(),
+                    'life_area': lifeAreaController.text.trim(),
+                    'target_date': targetDateController.text.trim().isEmpty
+                        ? null
+                        : targetDateController.text.trim(),
+                    'status': localStatus,
+                    'priority': localPriority,
+                  });
                 },
                 child: const Text('Save Goal'),
               ),
@@ -353,13 +418,21 @@ class _GoalEditorSheet extends StatelessWidget {
 }
 
 class _Field extends StatelessWidget {
-  const _Field({required this.controller, required this.label, this.maxLines = 1});
+  const _Field({
+    required this.controller,
+    required this.label,
+    this.maxLines = 1,
+  });
   final TextEditingController controller;
   final String label;
   final int maxLines;
   @override
   Widget build(BuildContext context) {
-    return TextField(controller: controller, maxLines: maxLines, decoration: InputDecoration(labelText: label));
+    return TextField(
+      controller: controller,
+      maxLines: maxLines,
+      decoration: InputDecoration(labelText: label),
+    );
   }
 }
 
@@ -370,8 +443,18 @@ class _Chip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(color: const Color(0xFFF4F1EB), borderRadius: BorderRadius.circular(999)),
-      child: Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF1B1C1A))),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF4F1EB),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w800,
+          color: Color(0xFF1B1C1A),
+        ),
+      ),
     );
   }
 }
@@ -388,9 +471,12 @@ class _HeaderButton extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.75),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE6E1E6)),
+        border: Border.all(color: const Color(0xFFE6E1D6)),
       ),
-      child: IconButton(icon: Icon(icon, color: const Color(0xFF1B1C1A)), onPressed: onTap),
+      child: IconButton(
+        icon: Icon(icon, color: const Color(0xFF1B1C1A)),
+        onPressed: onTap,
+      ),
     );
   }
 }
@@ -401,8 +487,14 @@ class _EmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.6), borderRadius: BorderRadius.circular(24)),
-      child: const Text('No goals yet. Create one to start linking your work and intentions.', style: TextStyle(fontSize: 14, height: 1.5, color: Color(0xFF4B444D))),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.6),
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: const Text(
+        'No goals yet. Create one to start linking your work and intentions.',
+        style: TextStyle(fontSize: 14, height: 1.5, color: Color(0xFF4B444D)),
+      ),
     );
   }
 }
@@ -414,7 +506,10 @@ class _SheetHandle extends StatelessWidget {
     return Container(
       width: 48,
       height: 5,
-      decoration: BoxDecoration(color: const Color(0xFFCEC3CE), borderRadius: BorderRadius.circular(999)),
+      decoration: BoxDecoration(
+        color: const Color(0xFFE8DFAF),
+        borderRadius: BorderRadius.circular(999),
+      ),
     );
   }
 }

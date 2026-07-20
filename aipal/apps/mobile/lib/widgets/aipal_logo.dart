@@ -14,11 +14,7 @@ class AiPalOrbMark extends StatelessWidget {
       decoration: const BoxDecoration(
         shape: BoxShape.circle,
         gradient: RadialGradient(
-          colors: [
-            Color(0xFFFFE0A8),
-            Color(0xFFE8A838),
-            Color(0xFF9B7EDE),
-          ],
+          colors: [Color(0xFFFFE0A8), Color(0xFFE8A838), Color(0xFFFFC815)],
           stops: [0.2, 0.55, 1.0],
         ),
       ),

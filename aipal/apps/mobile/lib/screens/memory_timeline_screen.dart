@@ -303,7 +303,7 @@ class _Backdrop extends StatelessWidget {
           top: -80,
           right: -40,
           child: _Blob(
-            color: const Color(0xFF6F5081).withValues(alpha: 0.12),
+            color: const Color(0xFFFFC815).withValues(alpha: 0.12),
             size: 220,
           ),
         ),
@@ -311,7 +311,7 @@ class _Backdrop extends StatelessWidget {
           bottom: 120,
           left: -60,
           child: _Blob(
-            color: const Color(0xFF326667).withValues(alpha: 0.12),
+            color: const Color(0xFF003B2B).withValues(alpha: 0.12),
             size: 180,
           ),
         ),
@@ -430,7 +430,7 @@ class _PillButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bg = selected
-        ? const Color(0xFF6F5081)
+        ? const Color(0xFFFFC815)
         : Colors.white.withValues(alpha: 0.78);
     final fg = selected ? Colors.white : const Color(0xFF1B1C1A);
     return InkWell(
@@ -494,7 +494,7 @@ class _AutobiographyHeader extends StatelessWidget {
               fontFamily: 'Manrope',
               fontSize: 22,
               fontWeight: FontWeight.w900,
-              color: Color(0xFF6F5081),
+              color: Color(0xFFFFC815),
             ),
           ),
           const SizedBox(height: 6),
@@ -516,13 +516,13 @@ class _AutobiographyHeader extends StatelessWidget {
                     vertical: 8,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF326667).withValues(alpha: 0.10),
+                    color: const Color(0xFF003B2B).withValues(alpha: 0.10),
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
                     item['title']?.toString() ?? 'Milestone',
                     style: const TextStyle(
-                      color: Color(0xFF326667),
+                      color: Color(0xFF003B2B),
                       fontWeight: FontWeight.w800,
                       fontSize: 12,
                     ),
@@ -601,9 +601,9 @@ class _TimelineItemCard extends StatelessWidget {
 
   Color _sentimentColor(String? sentiment) {
     return switch (sentiment) {
-      'positive' => const Color(0xFF326667),
+      'positive' => const Color(0xFF003B2B),
       'negative' => const Color(0xFF8C2B3B),
-      _ => const Color(0xFF6F5081),
+      _ => const Color(0xFFFFC815),
     };
   }
 
@@ -688,7 +688,7 @@ class _TimelineItemCard extends StatelessWidget {
                       if (area != null && area.isNotEmpty)
                         _Badge(
                           label: area.replaceAll('_', ' '),
-                          color: const Color(0xFF326667),
+                          color: const Color(0xFF003B2B),
                         ),
                       if (sentiment != null)
                         _Badge(
@@ -723,7 +723,7 @@ class _TimelineItemCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF326667).withValues(alpha: 0.08),
+                        color: const Color(0xFF003B2B).withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Text(
@@ -731,7 +731,7 @@ class _TimelineItemCard extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: Color(0xFF326667),
+                          color: Color(0xFF003B2B),
                         ),
                       ),
                     ),
@@ -747,11 +747,11 @@ class _TimelineItemCard extends StatelessWidget {
 
   Color _typeColor(String type) {
     return switch (type) {
-      'win' => const Color(0xFF326667),
-      'important_event' => const Color(0xFF6F5081),
+      'win' => const Color(0xFF003B2B),
+      'important_event' => const Color(0xFFFFC815),
       'failure' || 'recurring_concern' => const Color(0xFF8C2B3B),
       'relationship' || 'person' => const Color(0xFF395C8A),
-      _ => const Color(0xFF6F5081),
+      _ => const Color(0xFFFFC815),
     };
   }
 }

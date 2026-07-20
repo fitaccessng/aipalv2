@@ -135,7 +135,7 @@ class _RoomCard extends StatelessWidget {
               children: [
                 const Icon(
                   Icons.dashboard_customize_rounded,
-                  color: Color(0xFF6F5081),
+                  color: Color(0xFFFFC815),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -183,7 +183,7 @@ class _RoomSummary extends StatelessWidget {
         color: const Color(0xFFE7F5F5).withValues(alpha: 0.64),
         borderRadius: BorderRadius.circular(28),
         border: Border.all(
-          color: const Color(0xFF326667).withValues(alpha: 0.14),
+          color: const Color(0xFF003B2B).withValues(alpha: 0.14),
         ),
       ),
       child: Column(
@@ -201,7 +201,7 @@ class _RoomSummary extends StatelessWidget {
           const SizedBox(height: 12),
           LinearProgressIndicator(
             value: ((summary['progress'] as int? ?? 0) / 100).clamp(0, 1),
-            color: const Color(0xFF326667),
+            color: const Color(0xFF003B2B),
             backgroundColor: Colors.white.withValues(alpha: 0.72),
           ),
         ],

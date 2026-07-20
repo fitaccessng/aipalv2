@@ -1,15 +1,14 @@
 from __future__ import annotations
 
 import re
-from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..models import CoachDecision, Goal, Habit, Memory, ThinkingSession
+from ..models import CoachDecision, Habit, ThinkingSession
 from .goal_service import list_active_goals
-from .thinking_framework_service import list_frameworks, run_framework, suggest_framework
+from .thinking_framework_service import run_framework, suggest_framework
 from .memory_service import search_memories
 
 _DECISION_WORDS = ("should i", "which one", "which should", "what should", "help me decide", "decide between", "choose between", "compare", "tradeoff")

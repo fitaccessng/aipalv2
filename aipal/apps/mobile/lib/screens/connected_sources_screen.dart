@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import '../providers/app_state.dart';
 import 'home_shell.dart';
 
-const _purple = Color(0xFF6F5081);
+const _brandGreen = Color(0xFF003B2B);
 
 class ConnectedSourcesScreen extends StatefulWidget {
   const ConnectedSourcesScreen({super.key});
@@ -29,14 +29,19 @@ class _ConnectedSourcesScreenState extends State<ConnectedSourcesScreen> {
       api.listConnectedItems(),
       api.listEmailItems(),
     ]);
-    return {'accounts': results[0], 'items': results[1], 'emailItems': results[2]};
+    return {
+      'accounts': results[0],
+      'items': results[1],
+      'emailItems': results[2],
+    };
   }
 
   @override
   Widget build(BuildContext context) {
     return AiPalShellScaffold(
       title: 'Connected Sources',
-      subtitle: 'Email, calendar, documents, and other private source connections',
+      subtitle:
+          'Email, calendar, documents, and other private source connections',
       showDesktopSidebar: false,
       showMobileBottomNav: false,
       onNotificationsTap: () {},
@@ -44,7 +49,8 @@ class _ConnectedSourcesScreenState extends State<ConnectedSourcesScreen> {
       body: FutureBuilder<Map<String, dynamic>>(
         future: _future,
         builder: (context, snapshot) {
-          final accounts = (snapshot.data?['accounts'] as List<dynamic>? ?? const []);
+          final accounts =
+              (snapshot.data?['accounts'] as List<dynamic>? ?? const []);
           final items = (snapshot.data?['items'] as List<dynamic>? ?? const []);
           return ListView(
             padding: const EdgeInsets.fromLTRB(20, 24, 20, 96),
@@ -53,9 +59,18 @@ class _ConnectedSourcesScreenState extends State<ConnectedSourcesScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Connected sources', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: _purple)),
+                    const Text(
+                      'Connected sources',
+                      style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
+                        color: _brandGreen,
+                      ),
+                    ),
                     const SizedBox(height: 8),
-                    Text('Accounts: ${accounts.length} · Items: ${items.length}'),
+                    Text(
+                      'Accounts: ${accounts.length} · Items: ${items.length}',
+                    ),
                   ],
                 ),
               ),
@@ -64,9 +79,25 @@ class _ConnectedSourcesScreenState extends State<ConnectedSourcesScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Accounts', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: _purple)),
+                    const Text(
+                      'Accounts',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: _brandGreen,
+                      ),
+                    ),
                     const SizedBox(height: 8),
-                    Text(accounts.isEmpty ? 'No connected accounts yet.' : accounts.map((a) => '${a['provider']} · ${a['account_label']}').join('\n')),
+                    Text(
+                      accounts.isEmpty
+                          ? 'No connected accounts yet.'
+                          : accounts
+                                .map(
+                                  (a) =>
+                                      '${a['provider']} · ${a['account_label']}',
+                                )
+                                .join('\n'),
+                    ),
                   ],
                 ),
               ),
@@ -75,9 +106,23 @@ class _ConnectedSourcesScreenState extends State<ConnectedSourcesScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Items', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: _purple)),
+                    const Text(
+                      'Items',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: _brandGreen,
+                      ),
+                    ),
                     const SizedBox(height: 8),
-                    Text(items.isEmpty ? 'No connected items yet.' : items.take(8).map((i) => i['title'].toString()).join('\n')),
+                    Text(
+                      items.isEmpty
+                          ? 'No connected items yet.'
+                          : items
+                                .take(8)
+                                .map((i) => i['title'].toString())
+                                .join('\n'),
+                    ),
                   ],
                 ),
               ),
@@ -95,12 +140,12 @@ class _GlassPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.72),
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.75)),
-        ),
-        child: child,
-      );
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: 0.72),
+      borderRadius: BorderRadius.circular(24),
+      border: Border.all(color: Colors.white.withValues(alpha: 0.75)),
+    ),
+    child: child,
+  );
 }

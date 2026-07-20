@@ -70,7 +70,7 @@ async def test_audio_turn_returns_graceful_response_when_orchestrator_fails():
     try:
         with (
             patch("app.routers.turn.transcribe_path", return_value="hello there"),
-            patch("app.routers.turn.run_companion_turn", new_callable=AsyncMock) as run_turn,
+            patch("app.routers.turn.run_conversation", new_callable=AsyncMock) as run_turn,
         ):
             run_turn.side_effect = RuntimeError("simulated companion failure")
             response = await client.post(

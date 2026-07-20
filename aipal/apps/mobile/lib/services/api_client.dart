@@ -9,6 +9,7 @@ class ApiClient {
   ApiClient(this.token);
 
   static const _timeout = Duration(seconds: 12);
+  static const _textTurnTimeout = Duration(seconds: 90);
   static const _audioTurnTimeout = Duration(seconds: 60);
 
   final String? token;
@@ -23,6 +24,9 @@ class ApiClient {
 
   Future<http.Response> _post(Uri uri, {Object? body}) =>
       http.post(uri, headers: _headers, body: body).timeout(_timeout);
+
+  Future<http.Response> _postTextTurn(Uri uri, {Object? body}) =>
+      http.post(uri, headers: _headers, body: body).timeout(_textTurnTimeout);
 
   Future<http.Response> _put(Uri uri, {Object? body}) =>
       http.put(uri, headers: _headers, body: body).timeout(_timeout);
@@ -431,13 +435,14 @@ class ApiClient {
     String text, {
     String? sessionId,
   }) async {
-    final r = await _post(
+    final r = await _postTextTurn(
       Uri.parse('${AppConfig.apiBase}/turn/text'),
       body: jsonEncode({
         'text': text,
         if (sessionId != null) 'session_id': sessionId,
       }),
     );
+    _throwIfFailed(r, 'Text turn failed');
     return jsonDecode(r.body) as Map<String, dynamic>;
   }
 
@@ -447,7 +452,7 @@ class ApiClient {
     String source = 'text',
     Map<String, dynamic>? sourceContext,
   }) async {
-    final r = await _post(
+    final r = await _postTextTurn(
       Uri.parse('${AppConfig.apiBase}/companion/turn'),
       body: jsonEncode({
         'message': message,
@@ -456,6 +461,7 @@ class ApiClient {
         if (sourceContext != null) 'source_context': sourceContext,
       }),
     );
+    _throwIfFailed(r, 'Companion reply failed');
     return jsonDecode(r.body) as Map<String, dynamic>;
   }
 

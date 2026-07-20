@@ -91,6 +91,8 @@ async def create_task(db: AsyncSession, user_id: uuid.UUID, data: TaskCreate) ->
     from .today_item_service import create_from_task
 
     await create_from_task(db, user_id, task)
+    from .memory_manager import memory_manager
+    await memory_manager.index_row(db, task)
     return task
 
 
@@ -119,6 +121,9 @@ async def bulk_create(db: AsyncSession, user_id: uuid.UUID, items: list[TaskCrea
 
     for t in created:
         await create_from_task(db, user_id, t)
+    from .memory_manager import memory_manager
+    for t in created:
+        await memory_manager.index_row(db, t)
     return created
 
 
@@ -164,6 +169,8 @@ async def update_task(
     from .today_item_service import create_from_task
 
     await create_from_task(db, user_id, task)
+    from .memory_manager import memory_manager
+    await memory_manager.index_row(db, task)
     return task
 
 
@@ -173,6 +180,8 @@ async def delete_task(db: AsyncSession, user_id: uuid.UUID, task_id: int) -> boo
         return False
     await db.delete(task)
     await db.commit()
+    from .memory_manager import memory_manager
+    await memory_manager.delete_source(db, user_id, "task", str(task_id))
     return True
 
 

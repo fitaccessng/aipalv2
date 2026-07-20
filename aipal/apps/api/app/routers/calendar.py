@@ -4,7 +4,7 @@ from datetime import datetime
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..auth import get_current_user
@@ -35,6 +35,8 @@ async def import_events(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
+    from ..services.memory_manager import memory_manager
+    await memory_manager.delete_domain(db, user.id, "calendar")
     await db.execute(delete(CalendarEventCache).where(CalendarEventCache.user_id == user.id))
     for ev in body.events:
         db.add(
@@ -47,6 +49,13 @@ async def import_events(
             )
         )
     await db.commit()
+    rows = (
+        await db.execute(
+            select(CalendarEventCache).where(CalendarEventCache.user_id == user.id)
+        )
+    ).scalars().all()
+    for row in rows:
+        await memory_manager.index_row(db, row)
     return CalendarImportResponse(imported=len(body.events))
 
 
@@ -55,8 +64,6 @@ async def today_events(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    from sqlalchemy import select
-
     result = await db.execute(
         select(CalendarEventCache).where(CalendarEventCache.user_id == user.id).order_by(CalendarEventCache.starts_at)
     )

@@ -232,7 +232,7 @@ class _DesktopSidebarState extends State<_DesktopSidebar> {
                   height: 1,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -1.4,
-                  color: Color(0xFF6F5081),
+                  color: Color(0xFFFFC815),
                 ),
               ),
               const SizedBox(height: 8),
@@ -379,7 +379,7 @@ class _DesktopSidebarState extends State<_DesktopSidebar> {
                       decoration: const BoxDecoration(
                         shape: BoxShape.circle,
                         gradient: LinearGradient(
-                          colors: [Color(0xFF6F5081), Color(0xFF326667)],
+                          colors: [Color(0xFFFFC815), Color(0xFF003B2B)],
                         ),
                       ),
                       child: const Icon(
@@ -445,7 +445,7 @@ class _SidebarItem extends StatelessWidget {
 
     return Material(
       color: active
-          ? const Color(0xFFF4D9FF).withValues(alpha: 0.55)
+          ? const Color(0xFFFFF2B8).withValues(alpha: 0.55)
           : Colors.transparent,
       borderRadius: BorderRadius.circular(24),
       child: InkWell(
@@ -458,7 +458,7 @@ class _SidebarItem extends StatelessWidget {
               Icon(
                 icon,
                 color: active
-                    ? const Color(0xFF6F5081)
+                    ? const Color(0xFFFFC815)
                     : const Color(0xFF575C6B),
               ),
               const SizedBox(width: 14),
@@ -468,7 +468,7 @@ class _SidebarItem extends StatelessWidget {
                   fontSize: 14,
                   fontWeight: active ? FontWeight.w800 : FontWeight.w600,
                   color: active
-                      ? const Color(0xFF6F5081)
+                      ? const Color(0xFFFFC815)
                       : const Color(0xFF575C6B),
                 ),
               ),
@@ -506,8 +506,8 @@ class _SidebarAccordion extends StatelessWidget {
           onExpansionChanged: onChanged,
           tilePadding: EdgeInsets.zero,
           childrenPadding: const EdgeInsets.only(top: 10),
-          collapsedIconColor: const Color(0xFF6F5081),
-          iconColor: const Color(0xFF6F5081),
+          collapsedIconColor: const Color(0xFFFFC815),
+          iconColor: const Color(0xFFFFC815),
           title: Text(
             title,
             style: const TextStyle(
@@ -683,7 +683,7 @@ class _TaskTile extends StatelessWidget {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF4D9FF).withValues(alpha: 0.45),
+                      color: const Color(0xFFFFF2B8).withValues(alpha: 0.45),
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: const Row(
@@ -694,14 +694,14 @@ class _TaskTile extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF6F5081),
+                            color: Color(0xFFFFC815),
                           ),
                         ),
                         SizedBox(width: 4),
                         Icon(
                           Icons.chevron_right_rounded,
                           size: 16,
-                          color: Color(0xFF6F5081),
+                          color: Color(0xFFFFC815),
                         ),
                       ],
                     ),
@@ -732,7 +732,7 @@ class _SheetHandle extends StatelessWidget {
       width: 48,
       height: 5,
       decoration: BoxDecoration(
-        color: const Color(0xFFCEC3CE),
+        color: const Color(0xFFE8DFAF),
         borderRadius: BorderRadius.circular(999),
       ),
     );
@@ -765,7 +765,7 @@ class _TaskEditorSheet extends StatelessWidget {
           border: Border.all(color: Colors.white.withValues(alpha: 0.9)),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF6F5081).withValues(alpha: 0.12),
+              color: const Color(0xFFFFC815).withValues(alpha: 0.12),
               blurRadius: 50,
               offset: const Offset(0, 24),
             ),
@@ -782,13 +782,13 @@ class _TaskEditorSheet extends StatelessWidget {
                 width: 56,
                 height: 56,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF4D9FF),
+                  color: const Color(0xFFFFF2B8),
                   shape: BoxShape.circle,
-                  border: Border.all(color: const Color(0xFFE6E1E6)),
+                  border: Border.all(color: const Color(0xFFE6E1D6)),
                 ),
                 child: const Icon(
                   Icons.edit_note_rounded,
-                  color: Color(0xFF6F5081),
+                  color: Color(0xFFFFC815),
                   size: 28,
                 ),
               ),
@@ -840,7 +840,7 @@ class _TaskEditorSheet extends StatelessWidget {
                 icon: const Icon(Icons.check_rounded, size: 18),
                 label: const Text('Save Changes'),
                 style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF6F5081),
+                  backgroundColor: const Color(0xFFFFC815),
                   foregroundColor: Colors.white,
                   minimumSize: const Size.fromHeight(52),
                   shape: const StadiumBorder(),
@@ -886,7 +886,7 @@ class _EditorInput extends StatelessWidget {
         color: Color(0xFF1B1C1A),
       ),
       decoration: InputDecoration(
-        prefixIcon: Icon(icon, color: const Color(0xFF6F5081)),
+        prefixIcon: Icon(icon, color: const Color(0xFFFFC815)),
         hintText: hint,
         hintStyle: const TextStyle(
           color: Color(0xFF4B444D),
@@ -900,15 +900,15 @@ class _EditorInput extends StatelessWidget {
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(maxLines > 1 ? 24 : 999),
-          borderSide: const BorderSide(color: Color(0xFFD8CEDA), width: 1.2),
+          borderSide: const BorderSide(color: Color(0xFFE8DFAF), width: 1.2),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(maxLines > 1 ? 24 : 999),
-          borderSide: const BorderSide(color: Color(0xFFD8CEDA), width: 1.2),
+          borderSide: const BorderSide(color: Color(0xFFE8DFAF), width: 1.2),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(maxLines > 1 ? 24 : 999),
-          borderSide: const BorderSide(color: Color(0xFF6F5081), width: 1.8),
+          borderSide: const BorderSide(color: Color(0xFFFFC815), width: 1.8),
         ),
       ),
     );
@@ -1099,7 +1099,7 @@ class _MobileNavItem extends StatelessWidget {
         ),
         decoration: BoxDecoration(
           color: active
-              ? const Color(0xFFF4D9FF).withValues(alpha: 0.65)
+              ? const Color(0xFFFFF2B8).withValues(alpha: 0.65)
               : Colors.transparent,
           borderRadius: BorderRadius.circular(999),
         ),
@@ -1108,7 +1108,7 @@ class _MobileNavItem extends StatelessWidget {
           children: [
             Icon(
               icon,
-              color: active ? const Color(0xFF6F5081) : const Color(0xFF4B444D),
+              color: active ? const Color(0xFFFFC815) : const Color(0xFF4B444D),
             ),
             const SizedBox(height: 3),
             Text(

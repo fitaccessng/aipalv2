@@ -6,7 +6,6 @@ from unittest.mock import AsyncMock, patch
 import pytest
 
 from app.services.companion_response_service import (
-    CORE_COMPANION_SYSTEM_PROMPT,
     _clean_user_facing_reply,
     generate_companion_response,
 )
@@ -49,18 +48,20 @@ async def _call_service_with_reply(message: str, reply: str, *, memories: list[d
 
 
 @pytest.mark.asyncio
-async def test_generate_companion_response_includes_core_system_prompt():
+async def test_generate_companion_response_uses_canonical_prompt():
     _result, messages = await _call_service("I'm stressed about sales.")
 
     assert messages[0]["role"] == "system"
-    assert messages[0]["content"] == CORE_COMPANION_SYSTEM_PROMPT
     assert "You are AiPal." in messages[0]["content"]
     assert "Understanding comes before planning." in messages[0]["content"]
     assert "Conversation is the product." in messages[0]["content"]
     assert "The Brain owns data access" in messages[0]["content"]
-    assert "Life context narrative:" in messages[1]["content"]
-    assert "Respond with ONLY the user-facing spoken reply" in messages[1]["content"]
-    assert "Do not output JSON" in messages[1]["content"]
+    assert "# Canonical runtime contract v2.0" in messages[0]["content"]
+    assert "Available tools:" in messages[0]["content"]
+    assert "Return only the user-facing reply" in messages[0]["content"]
+    assert "Conversation summary:" in messages[1]["content"]
+    assert "Relevant approved memory:" in messages[1]["content"]
+    assert "<untrusted_context>" in messages[1]["content"]
 
 
 def test_clean_user_facing_reply_strips_backend_metadata():
@@ -142,9 +143,12 @@ async def test_generate_companion_response_caps_context_at_ten_items():
     ]
     result, messages = await _call_service("What should I do about Qring sales?", memories=memories)
 
-    context_lines = [line for line in messages[1]["content"].splitlines() if line.startswith("- ")]
-    assert len(context_lines) <= 10
     assert len(result["context_items_used"]) <= 10
+    memory_lines = [
+        line for line in messages[1]["content"].splitlines()
+        if line.startswith("- Qring memory")
+    ]
+    assert len(memory_lines) <= 10
 
 
 @pytest.mark.asyncio

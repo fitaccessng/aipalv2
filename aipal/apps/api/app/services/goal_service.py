@@ -35,6 +35,8 @@ async def create_goal(db: AsyncSession, user_id: UUID, data: dict) -> Goal:
     db.add(goal)
     await db.commit()
     await db.refresh(goal)
+    from .memory_manager import memory_manager
+    await memory_manager.index_row(db, goal)
     return goal
 
 
@@ -52,6 +54,8 @@ async def update_goal(db: AsyncSession, user_id: UUID, goal_id: UUID, data: dict
     goal.updated_at = datetime.now(UTC)
     await db.commit()
     await db.refresh(goal)
+    from .memory_manager import memory_manager
+    await memory_manager.index_row(db, goal)
     return goal
 
 
@@ -62,4 +66,6 @@ async def delete_goal(db: AsyncSession, user_id: UUID, goal_id: UUID) -> bool:
         return False
     await db.delete(goal)
     await db.commit()
+    from .memory_manager import memory_manager
+    await memory_manager.delete_source(db, user_id, "goal", str(goal_id))
     return True

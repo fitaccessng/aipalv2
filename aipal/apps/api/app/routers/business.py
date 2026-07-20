@@ -10,7 +10,7 @@ from ..db import get_db
 from ..models import User
 from ..rate_limit import rate_limit_dependency
 from ..schemas import BusinessProjectCreate, BusinessProjectEventResponse, BusinessProjectResponse
-from ..services.business_context_service import create_event, create_project, get_project, list_events, list_projects, update_project
+from ..services.business_context_service import create_project, get_project, list_events, list_projects, update_project
 
 router = APIRouter(prefix="/business", tags=["business"], dependencies=[Depends(rate_limit_dependency("business", limit=30))])
 

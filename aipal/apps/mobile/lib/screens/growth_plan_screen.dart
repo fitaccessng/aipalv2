@@ -4,8 +4,8 @@ import 'package:provider/provider.dart';
 import '../providers/app_state.dart';
 import 'home_shell.dart';
 
-const _purple = Color(0xFF6F5081);
-const _teal = Color(0xFF326667);
+const _brandGreen = Color(0xFF003B2B);
+const _teal = Color(0xFF003B2B);
 const _ivory = Color(0xFFFAF9F5);
 
 class GrowthPlanScreen extends StatefulWidget {
@@ -53,7 +53,9 @@ class _GrowthPlanScreenState extends State<GrowthPlanScreen> {
     final plan = await api.createGrowthPlan(
       goalId: _goalId,
       horizon: _horizon,
-      title: _titleController.text.trim().isEmpty ? null : _titleController.text.trim(),
+      title: _titleController.text.trim().isEmpty
+          ? null
+          : _titleController.text.trim(),
     );
     if (!mounted) return;
     setState(() {
@@ -76,14 +78,16 @@ class _GrowthPlanScreenState extends State<GrowthPlanScreen> {
         child: FutureBuilder<Map<String, dynamic>>(
           future: _future,
           builder: (context, snapshot) {
-            final goals = (snapshot.data?['goals'] as List<dynamic>? ?? const [])
-                .whereType<Map>()
-                .map((item) => item.cast<String, dynamic>())
-                .toList();
-            final plans = (snapshot.data?['plans'] as List<dynamic>? ?? const [])
-                .whereType<Map>()
-                .map((item) => item.cast<String, dynamic>())
-                .toList();
+            final goals =
+                (snapshot.data?['goals'] as List<dynamic>? ?? const [])
+                    .whereType<Map>()
+                    .map((item) => item.cast<String, dynamic>())
+                    .toList();
+            final plans =
+                (snapshot.data?['plans'] as List<dynamic>? ?? const [])
+                    .whereType<Map>()
+                    .map((item) => item.cast<String, dynamic>())
+                    .toList();
 
             return ListView(
               padding: const EdgeInsets.fromLTRB(20, 24, 20, 96),
@@ -92,21 +96,42 @@ class _GrowthPlanScreenState extends State<GrowthPlanScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Build a 30/60/90-day plan', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: _purple)),
+                      const Text(
+                        'Build a 30/60/90-day plan',
+                        style: TextStyle(
+                          fontSize: 28,
+                          fontWeight: FontWeight.w800,
+                          color: _brandGreen,
+                        ),
+                      ),
                       const SizedBox(height: 8),
-                      const Text('Give AiPal a goal and it will break it into milestones, weekly focus, risks, and success metrics.'),
+                      const Text(
+                        'Give AiPal a goal and it will break it into milestones, weekly focus, risks, and success metrics.',
+                      ),
                       const SizedBox(height: 16),
-                      TextField(controller: _titleController, decoration: const InputDecoration(labelText: 'Plan title (optional)')),
+                      TextField(
+                        controller: _titleController,
+                        decoration: const InputDecoration(
+                          labelText: 'Plan title (optional)',
+                        ),
+                      ),
                       const SizedBox(height: 12),
                       DropdownButtonFormField<String?>(
                         initialValue: _goalId,
-                        decoration: const InputDecoration(labelText: 'Link to goal (optional)'),
+                        decoration: const InputDecoration(
+                          labelText: 'Link to goal (optional)',
+                        ),
                         items: [
-                          const DropdownMenuItem<String?>(value: null, child: Text('No goal selected')),
-                          ...goals.map((goal) => DropdownMenuItem<String?>(
-                                value: goal['id']?.toString(),
-                                child: Text(goal['title']?.toString() ?? ''),
-                              )),
+                          const DropdownMenuItem<String?>(
+                            value: null,
+                            child: Text('No goal selected'),
+                          ),
+                          ...goals.map(
+                            (goal) => DropdownMenuItem<String?>(
+                              value: goal['id']?.toString(),
+                              child: Text(goal['title']?.toString() ?? ''),
+                            ),
+                          ),
                         ],
                         onChanged: (value) => setState(() => _goalId = value),
                       ),
@@ -115,17 +140,30 @@ class _GrowthPlanScreenState extends State<GrowthPlanScreen> {
                         initialValue: _horizon,
                         decoration: const InputDecoration(labelText: 'Horizon'),
                         items: const [
-                          DropdownMenuItem(value: '30_day', child: Text('30 day')),
-                          DropdownMenuItem(value: '60_day', child: Text('60 day')),
-                          DropdownMenuItem(value: '90_day', child: Text('90 day')),
+                          DropdownMenuItem(
+                            value: '30_day',
+                            child: Text('30 day'),
+                          ),
+                          DropdownMenuItem(
+                            value: '60_day',
+                            child: Text('60 day'),
+                          ),
+                          DropdownMenuItem(
+                            value: '90_day',
+                            child: Text('90 day'),
+                          ),
                         ],
-                        onChanged: (value) => setState(() => _horizon = value ?? '30_day'),
+                        onChanged: (value) =>
+                            setState(() => _horizon = value ?? '30_day'),
                       ),
                       const SizedBox(height: 16),
                       Align(
                         alignment: Alignment.centerRight,
                         child: FilledButton(
-                          style: FilledButton.styleFrom(backgroundColor: _teal, foregroundColor: Colors.white),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: _teal,
+                            foregroundColor: Colors.white,
+                          ),
                           onPressed: _create,
                           child: const Text('Create plan'),
                         ),
@@ -142,16 +180,28 @@ class _GrowthPlanScreenState extends State<GrowthPlanScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Existing plans', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: _purple)),
+                      const Text(
+                        'Existing plans',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: _brandGreen,
+                        ),
+                      ),
                       const SizedBox(height: 12),
                       if (plans.isEmpty)
                         const Text('No growth plans yet.')
                       else
                         Column(
-                          children: plans.take(6).map((plan) => Padding(
-                                padding: const EdgeInsets.only(bottom: 10),
-                                child: _PlanRow(plan: plan),
-                              )).toList(),
+                          children: plans
+                              .take(6)
+                              .map(
+                                (plan) => Padding(
+                                  padding: const EdgeInsets.only(bottom: 10),
+                                  child: _PlanRow(plan: plan),
+                                ),
+                              )
+                              .toList(),
                         ),
                     ],
                   ),
@@ -172,14 +222,14 @@ class _GlassPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.72),
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.75)),
-        ),
-        child: child,
-      );
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: 0.72),
+      borderRadius: BorderRadius.circular(24),
+      border: Border.all(color: Colors.white.withValues(alpha: 0.75)),
+    ),
+    child: child,
+  );
 }
 
 class _PlanCard extends StatelessWidget {
@@ -188,17 +238,27 @@ class _PlanCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _GlassPanel(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(plan['title']?.toString() ?? '', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: _purple)),
-            const SizedBox(height: 8),
-            Text(plan['summary']?.toString() ?? ''),
-            const SizedBox(height: 10),
-            Text('Horizon: ${plan['horizon']?.toString() ?? ''}', style: const TextStyle(color: _teal)),
-          ],
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          plan['title']?.toString() ?? '',
+          style: const TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: _brandGreen,
+          ),
         ),
-      );
+        const SizedBox(height: 8),
+        Text(plan['summary']?.toString() ?? ''),
+        const SizedBox(height: 10),
+        Text(
+          'Horizon: ${plan['horizon']?.toString() ?? ''}',
+          style: const TextStyle(color: _teal),
+        ),
+      ],
+    ),
+  );
 }
 
 class _PlanRow extends StatelessWidget {
@@ -207,15 +267,24 @@ class _PlanRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: _ivory, borderRadius: BorderRadius.circular(18)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(plan['title']?.toString() ?? '', style: const TextStyle(fontWeight: FontWeight.w700, color: _purple)),
-            const SizedBox(height: 4),
-            Text(plan['summary']?.toString() ?? ''),
-          ],
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: _ivory,
+      borderRadius: BorderRadius.circular(18),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          plan['title']?.toString() ?? '',
+          style: const TextStyle(
+            fontWeight: FontWeight.w700,
+            color: _brandGreen,
+          ),
         ),
-      );
+        const SizedBox(height: 4),
+        Text(plan['summary']?.toString() ?? ''),
+      ],
+    ),
+  );
 }

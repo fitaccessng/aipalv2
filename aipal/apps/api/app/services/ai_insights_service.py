@@ -7,7 +7,7 @@ from uuid import UUID
 from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..models import Goal, Habit, HabitLog, KnowledgeEntity, Meeting, Memory, Reflection, Task, TodayItem
+from ..models import Goal, HabitLog, KnowledgeEntity, Meeting, Memory, Reflection, Task, TodayItem
 from .life_area_service import get_life_area_insights
 
 

@@ -40,7 +40,10 @@ class NotificationService {
     }
   }
 
-  Future<void> scheduleMorningBrief({required int hour, required int minute}) async {
+  Future<void> scheduleMorningBrief({
+    required int hour,
+    required int minute,
+  }) async {
     await _plugin.zonedSchedule(
       morningId,
       'Good morning',
@@ -51,12 +54,16 @@ class NotificationService {
         iOS: DarwinNotificationDetails(),
       ),
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+      uiLocalNotificationDateInterpretation:
+          UILocalNotificationDateInterpretation.absoluteTime,
       matchDateTimeComponents: DateTimeComponents.time,
     );
   }
 
-  Future<void> scheduleEveningRecap({required int hour, required int minute}) async {
+  Future<void> scheduleEveningRecap({
+    required int hour,
+    required int minute,
+  }) async {
     await _plugin.zonedSchedule(
       eveningId,
       'Evening recap',
@@ -67,7 +74,8 @@ class NotificationService {
         iOS: DarwinNotificationDetails(),
       ),
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+      uiLocalNotificationDateInterpretation:
+          UILocalNotificationDateInterpretation.absoluteTime,
       matchDateTimeComponents: DateTimeComponents.time,
     );
   }
@@ -85,7 +93,9 @@ class NotificationService {
     var scheduled = 0;
     final open = tasks.where((t) {
       final status = t['status'] as String? ?? 'planned';
-      return status == 'planned' || status == 'in_progress' || status == 'deferred';
+      return status == 'planned' ||
+          status == 'in_progress' ||
+          status == 'deferred';
     }).toList();
 
     open.sort((a, b) {
@@ -139,7 +149,8 @@ class NotificationService {
           ),
         ),
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
         payload: 'nudge:$id:$nudgeLeadMinutes',
       );
       scheduled++;
@@ -148,7 +159,14 @@ class NotificationService {
 
   tz.TZDateTime _nextInstance(int hour, int minute) {
     final now = tz.TZDateTime.now(tz.local);
-    var scheduled = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
+    var scheduled = tz.TZDateTime(
+      tz.local,
+      now.year,
+      now.month,
+      now.day,
+      hour,
+      minute,
+    );
     if (scheduled.isBefore(now)) {
       scheduled = scheduled.add(const Duration(days: 1));
     }

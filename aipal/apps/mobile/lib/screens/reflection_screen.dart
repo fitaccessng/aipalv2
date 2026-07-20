@@ -20,7 +20,8 @@ class _ReflectionScreenState extends State<ReflectionScreen> {
     _reflectionsFuture = _load();
   }
 
-  Future<List<dynamic>> _load() => context.read<AppState>().api.listReflections();
+  Future<List<dynamic>> _load() =>
+      context.read<AppState>().api.listReflections();
 
   Future<void> _refresh() async {
     if (!mounted) return;
@@ -29,12 +30,23 @@ class _ReflectionScreenState extends State<ReflectionScreen> {
     });
   }
 
-  Future<void> _editReflection([Map<String, dynamic>? reflection, String? forcedType]) async {
+  Future<void> _editReflection([
+    Map<String, dynamic>? reflection,
+    String? forcedType,
+  ]) async {
     final api = context.read<AppState>().api;
-    final winsController = TextEditingController(text: reflection?['wins']?.toString() ?? '');
-    final challengesController = TextEditingController(text: reflection?['challenges']?.toString() ?? '');
-    final lessonsController = TextEditingController(text: reflection?['lessons']?.toString() ?? '');
-    final moodController = TextEditingController(text: reflection?['mood']?.toString() ?? '');
+    final winsController = TextEditingController(
+      text: reflection?['wins']?.toString() ?? '',
+    );
+    final challengesController = TextEditingController(
+      text: reflection?['challenges']?.toString() ?? '',
+    );
+    final lessonsController = TextEditingController(
+      text: reflection?['lessons']?.toString() ?? '',
+    );
+    final moodController = TextEditingController(
+      text: reflection?['mood']?.toString() ?? '',
+    );
     var type = forcedType ?? reflection?['type']?.toString() ?? 'daily';
 
     final result = await showModalBottomSheet<Map<String, dynamic>>(
@@ -75,8 +87,14 @@ class _ReflectionScreenState extends State<ReflectionScreen> {
         title: const Text('Delete reflection?'),
         content: const Text('This removes the reflection permanently.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete'),
+          ),
         ],
       ),
     );
@@ -91,7 +109,7 @@ class _ReflectionScreenState extends State<ReflectionScreen> {
       backgroundColor: const Color(0xFFFAF9F5),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _editReflection(null, 'daily'),
-        backgroundColor: const Color(0xFF6F5081),
+        backgroundColor: const Color(0xFFFFC815),
         foregroundColor: Colors.white,
         child: const Icon(Icons.edit_note_rounded),
       ),
@@ -102,7 +120,10 @@ class _ReflectionScreenState extends State<ReflectionScreen> {
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
               child: Row(
                 children: [
-                  _HeaderButton(icon: Icons.arrow_back_rounded, onTap: () => Navigator.pop(context)),
+                  _HeaderButton(
+                    icon: Icons.arrow_back_rounded,
+                    onTap: () => Navigator.pop(context),
+                  ),
                   const SizedBox(width: 14),
                   const Expanded(
                     child: Column(
@@ -110,18 +131,32 @@ class _ReflectionScreenState extends State<ReflectionScreen> {
                       children: [
                         Text(
                           'Reflections',
-                          style: TextStyle(fontFamily: 'Manrope', fontSize: 28, fontWeight: FontWeight.w800, color: Color(0xFF1B1C1A)),
+                          style: TextStyle(
+                            fontFamily: 'Manrope',
+                            fontSize: 28,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF1B1C1A),
+                          ),
                         ),
                         SizedBox(height: 2),
                         Text(
                           'Capture wins, challenges, lessons, and mood',
-                          style: TextStyle(fontSize: 13, color: Color(0xFF575C6B)),
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: Color(0xFF575C6B),
+                          ),
                         ),
                       ],
                     ),
                   ),
-                  TextButton(onPressed: () => _editReflection(null, 'daily'), child: const Text('Daily')),
-                  TextButton(onPressed: () => _editReflection(null, 'weekly'), child: const Text('Weekly')),
+                  TextButton(
+                    onPressed: () => _editReflection(null, 'daily'),
+                    child: const Text('Daily'),
+                  ),
+                  TextButton(
+                    onPressed: () => _editReflection(null, 'weekly'),
+                    child: const Text('Weekly'),
+                  ),
                 ],
               ),
             ),
@@ -151,8 +186,12 @@ class _ReflectionScreenState extends State<ReflectionScreen> {
                                   ),
                                 ),
                               ),
-                              onEdit: () => _editReflection(reflection.cast<String, dynamic>()),
-                              onDelete: () => _deleteReflection(reflection['id'].toString()),
+                              onEdit: () => _editReflection(
+                                reflection.cast<String, dynamic>(),
+                              ),
+                              onDelete: () => _deleteReflection(
+                                reflection['id'].toString(),
+                              ),
                             ),
                           ),
                       ],
@@ -199,7 +238,12 @@ class _ReflectionCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         '${reflection['type']?.toString().toUpperCase() ?? 'DAILY'} REFLECTION',
-                        style: const TextStyle(fontFamily: 'Manrope', fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF1B1C1A)),
+                        style: const TextStyle(
+                          fontFamily: 'Manrope',
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF1B1C1A),
+                        ),
                       ),
                     ),
                     _Chip(label: reflection['mood']?.toString() ?? 'neutral'),
@@ -209,15 +253,27 @@ class _ReflectionCard extends StatelessWidget {
                 if ((reflection['wins']?.toString() ?? '').isNotEmpty)
                   _Block(label: 'Wins', value: reflection['wins'].toString()),
                 if ((reflection['challenges']?.toString() ?? '').isNotEmpty)
-                  _Block(label: 'Challenges', value: reflection['challenges'].toString()),
+                  _Block(
+                    label: 'Challenges',
+                    value: reflection['challenges'].toString(),
+                  ),
                 if ((reflection['lessons']?.toString() ?? '').isNotEmpty)
-                  _Block(label: 'Lessons', value: reflection['lessons'].toString()),
+                  _Block(
+                    label: 'Lessons',
+                    value: reflection['lessons'].toString(),
+                  ),
                 const SizedBox(height: 12),
                 Wrap(
                   spacing: 8,
                   children: [
-                    OutlinedButton(onPressed: onEdit, child: const Text('Edit')),
-                    FilledButton.tonal(onPressed: onDelete, child: const Text('Delete')),
+                    OutlinedButton(
+                      onPressed: onEdit,
+                      child: const Text('Edit'),
+                    ),
+                    FilledButton.tonal(
+                      onPressed: onDelete,
+                      child: const Text('Delete'),
+                    ),
                   ],
                 ),
               ],
@@ -250,10 +306,17 @@ class _ReflectionEditorSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     var localType = type;
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom + 16, left: 16, right: 16),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+        left: 16,
+        right: 16,
+      ),
       child: Container(
         padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(color: const Color(0xFFFAF9F5), borderRadius: BorderRadius.circular(30)),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFAF9F5),
+          borderRadius: BorderRadius.circular(30),
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -275,9 +338,17 @@ class _ReflectionEditorSheet extends StatelessWidget {
             const SizedBox(height: 12),
             _Field(controller: winsController, label: 'Wins', maxLines: 3),
             const SizedBox(height: 12),
-            _Field(controller: challengesController, label: 'Challenges', maxLines: 3),
+            _Field(
+              controller: challengesController,
+              label: 'Challenges',
+              maxLines: 3,
+            ),
             const SizedBox(height: 12),
-            _Field(controller: lessonsController, label: 'Lessons', maxLines: 3),
+            _Field(
+              controller: lessonsController,
+              label: 'Lessons',
+              maxLines: 3,
+            ),
             const SizedBox(height: 12),
             _Field(controller: moodController, label: 'Mood'),
             const SizedBox(height: 16),
@@ -285,16 +356,13 @@ class _ReflectionEditorSheet extends StatelessWidget {
               width: double.infinity,
               child: FilledButton(
                 onPressed: () {
-                  Navigator.pop(
-                    context,
-                    {
-                      'type': localType,
-                      'wins': winsController.text.trim(),
-                      'challenges': challengesController.text.trim(),
-                      'lessons': lessonsController.text.trim(),
-                      'mood': moodController.text.trim(),
-                    },
-                  );
+                  Navigator.pop(context, {
+                    'type': localType,
+                    'wins': winsController.text.trim(),
+                    'challenges': challengesController.text.trim(),
+                    'lessons': lessonsController.text.trim(),
+                    'mood': moodController.text.trim(),
+                  });
                 },
                 child: const Text('Save Reflection'),
               ),
@@ -307,13 +375,21 @@ class _ReflectionEditorSheet extends StatelessWidget {
 }
 
 class _Field extends StatelessWidget {
-  const _Field({required this.controller, required this.label, this.maxLines = 1});
+  const _Field({
+    required this.controller,
+    required this.label,
+    this.maxLines = 1,
+  });
   final TextEditingController controller;
   final String label;
   final int maxLines;
   @override
   Widget build(BuildContext context) {
-    return TextField(controller: controller, maxLines: maxLines, decoration: InputDecoration(labelText: label));
+    return TextField(
+      controller: controller,
+      maxLines: maxLines,
+      decoration: InputDecoration(labelText: label),
+    );
   }
 }
 
@@ -328,9 +404,23 @@ class _Block extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF6F5081))),
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFFFFC815),
+            ),
+          ),
           const SizedBox(height: 3),
-          Text(value, style: const TextStyle(fontSize: 13.5, height: 1.5, color: Color(0xFF4B444D))),
+          Text(
+            value,
+            style: const TextStyle(
+              fontSize: 13.5,
+              height: 1.5,
+              color: Color(0xFF4B444D),
+            ),
+          ),
         ],
       ),
     );
@@ -344,8 +434,18 @@ class _Chip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(color: const Color(0xFFF4F1EB), borderRadius: BorderRadius.circular(999)),
-      child: Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF1B1C1A))),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF4F1EB),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w800,
+          color: Color(0xFF1B1C1A),
+        ),
+      ),
     );
   }
 }
@@ -362,9 +462,12 @@ class _HeaderButton extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.75),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE6E1E6)),
+        border: Border.all(color: const Color(0xFFE6E1D6)),
       ),
-      child: IconButton(icon: Icon(icon, color: const Color(0xFF1B1C1A)), onPressed: onTap),
+      child: IconButton(
+        icon: Icon(icon, color: const Color(0xFF1B1C1A)),
+        onPressed: onTap,
+      ),
     );
   }
 }
@@ -375,8 +478,14 @@ class _EmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.6), borderRadius: BorderRadius.circular(24)),
-      child: const Text('No reflections yet. Daily or weekly reviews will appear here.', style: TextStyle(fontSize: 14, height: 1.5, color: Color(0xFF4B444D))),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.6),
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: const Text(
+        'No reflections yet. Daily or weekly reviews will appear here.',
+        style: TextStyle(fontSize: 14, height: 1.5, color: Color(0xFF4B444D)),
+      ),
     );
   }
 }
@@ -388,7 +497,10 @@ class _SheetHandle extends StatelessWidget {
     return Container(
       width: 48,
       height: 5,
-      decoration: BoxDecoration(color: const Color(0xFFCEC3CE), borderRadius: BorderRadius.circular(999)),
+      decoration: BoxDecoration(
+        color: const Color(0xFFE8DFAF),
+        borderRadius: BorderRadius.circular(999),
+      ),
     );
   }
 }

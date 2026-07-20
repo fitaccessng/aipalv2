@@ -77,9 +77,12 @@ cp .env.example .env   # edit DEEPSEEK_API_KEY etc. — never commit .env
 uvicorn app.main:app --reload --port 8102
 
 # Mobile (Flutter SDK required)
-cd apps/mobile && flutter pub get && flutter run \
-  --dart-define=API_BASE_URL=http://127.0.0.1:8102/api/v2
+cd apps/mobile && flutter pub get && flutter run
 ```
+
+The mobile app defaults to `http://10.0.2.2:8102/api/v2` on the Android
+emulator and `http://127.0.0.1:8102/api/v2` elsewhere. Override it with
+`--dart-define=API_BASE_URL=...` for a physical device or remote API.
 
 ---
 

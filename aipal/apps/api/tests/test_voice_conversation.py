@@ -106,6 +106,41 @@ async def test_audio_turn_accepts_session_id():
 
 
 @pytest.mark.asyncio
+async def test_single_word_audio_transcript_uses_the_unified_brain():
+    with (
+        patch("app.routers.turn.transcribe_path", return_value="Continue"),
+        patch(
+            "app.services.companion_orchestrator.generate_companion_response",
+            new_callable=AsyncMock,
+        ) as mock_generate,
+        patch("app.routers.turn.synthesize", new_callable=AsyncMock) as mock_tts,
+    ):
+        mock_generate.return_value = {
+            "reply": "Let’s continue from there.",
+            "mode": "companion",
+            "emotion": {"emotion": "neutral", "intensity": 1, "context": "ok"},
+            "suggested_actions": [],
+            "should_create_task": False,
+            "memory_suggestions": [],
+            "context_items_used": [],
+        }
+        mock_tts.return_value = (b"", None)
+        client, headers = await _authed_client("audio-single-word@example.com")
+        try:
+            response = await client.post(
+                "/api/v2/turn/audio",
+                headers=headers,
+                files={"file": ("turn.m4a", b"fake", "audio/mp4")},
+            )
+        finally:
+            await client.aclose()
+
+    assert response.status_code == 200
+    assert response.json()["reply"] == "Let’s continue from there."
+    mock_generate.assert_awaited_once()
+
+
+@pytest.mark.asyncio
 async def test_task_creation_does_not_happen_before_companion_reasoning():
     client, headers = await _authed_client("action-last@example.com")
     try:

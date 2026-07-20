@@ -35,8 +35,9 @@ class TimelineTaskTile extends StatelessWidget {
     }
     final rawTitle = task['title'] as String? ?? '';
     final words = rawTitle.split(RegExp(r'\s+'));
-    final displayTitle =
-        words.length > 6 ? '${words.take(6).join(' ')}…' : rawTitle;
+    final displayTitle = words.length > 6
+        ? '${words.take(6).join(' ')}…'
+        : rawTitle;
     final opacity = dimmed || done ? 0.4 : 1.0;
     return Opacity(
       opacity: opacity,
@@ -48,23 +49,40 @@ class TimelineTaskTile extends StatelessWidget {
             if (showDragHandle)
               ReorderableDragStartListener(
                 index: dragIndex,
-                child: Icon(Icons.drag_handle, color: Colors.white.withValues(alpha: 0.35)),
+                child: Icon(
+                  Icons.drag_handle,
+                  color: Colors.white.withValues(alpha: 0.35),
+                ),
               ),
             Container(
               width: 4,
               height: 36,
-              decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2)),
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.circular(2),
+              ),
             ),
             const SizedBox(width: 8),
-            Icon(categoryIcon(task['category'] as String?), size: 20, color: color),
+            Icon(
+              categoryIcon(task['category'] as String?),
+              size: 20,
+              color: color,
+            ),
           ],
         ),
         title: Text(
           displayTitle,
-          style: TextStyle(decoration: done ? TextDecoration.lineThrough : null),
+          style: TextStyle(
+            decoration: done ? TextDecoration.lineThrough : null,
+          ),
         ),
         subtitle: timeLabel != null || est.isNotEmpty
-            ? Text([if (timeLabel != null) timeLabel, if (est.isNotEmpty) est].join(' · '))
+            ? Text(
+                [
+                  if (timeLabel != null) timeLabel,
+                  if (est.isNotEmpty) est,
+                ].join(' · '),
+              )
             : null,
         trailing: done
             ? const Icon(Icons.check_circle, color: Colors.white38)

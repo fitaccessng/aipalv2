@@ -7,8 +7,8 @@ import '../providers/app_state.dart';
 import 'home_shell.dart';
 
 const _ivory = Color(0xFFFAF9F5);
-const _purple = Color(0xFF6F5081);
-const _teal = Color(0xFF326667);
+const _brandGreen = Color(0xFF003B2B);
+const _teal = Color(0xFF003B2B);
 
 class KnowledgeGraphScreen extends StatefulWidget {
   const KnowledgeGraphScreen({super.key});
@@ -24,7 +24,13 @@ class _KnowledgeGraphScreenState extends State<KnowledgeGraphScreen> {
   String? _filter;
   String _query = '';
 
-  static const _filters = ['project', 'person', 'topic', 'event', 'relationship'];
+  static const _filters = [
+    'project',
+    'person',
+    'topic',
+    'event',
+    'relationship',
+  ];
 
   @override
   void initState() {
@@ -39,7 +45,8 @@ class _KnowledgeGraphScreenState extends State<KnowledgeGraphScreen> {
     super.dispose();
   }
 
-  Future<Map<String, dynamic>> _loadSummary() => context.read<AppState>().api.getKnowledgeSummary();
+  Future<Map<String, dynamic>> _loadSummary() =>
+      context.read<AppState>().api.getKnowledgeSummary();
 
   Future<List<dynamic>> _loadEntities() {
     final api = context.read<AppState>().api;
@@ -71,7 +78,9 @@ class _KnowledgeGraphScreenState extends State<KnowledgeGraphScreen> {
   }
 
   Future<void> _openEntityDetail(Map<String, dynamic> entity) async {
-    final graph = await context.read<AppState>().api.getKnowledgeGraph(entity['id'].toString());
+    final graph = await context.read<AppState>().api.getKnowledgeGraph(
+      entity['id'].toString(),
+    );
     if (!mounted) return;
     await showModalBottomSheet<void>(
       context: context,
@@ -96,8 +105,10 @@ class _KnowledgeGraphScreenState extends State<KnowledgeGraphScreen> {
           future: _summaryFuture,
           builder: (context, summarySnapshot) {
             final summary = summarySnapshot.data ?? const <String, dynamic>{};
-            final counts = summary['counts'] as Map<String, dynamic>? ?? const {};
-            final entityTypes = counts['entity_types'] as Map<String, dynamic>? ?? const {};
+            final counts =
+                summary['counts'] as Map<String, dynamic>? ?? const {};
+            final entityTypes =
+                counts['entity_types'] as Map<String, dynamic>? ?? const {};
             final patterns = summary['patterns'] as Map<String, dynamic>?;
 
             return FutureBuilder<List<dynamic>>(
@@ -113,11 +124,21 @@ class _KnowledgeGraphScreenState extends State<KnowledgeGraphScreen> {
                   children: [
                     _HeroCard(
                       title: 'Your knowledge graph',
-                      subtitle: 'A living map of the people, projects, and themes AiPal has picked up so far.',
+                      subtitle:
+                          'A living map of the people, projects, and themes AiPal has picked up so far.',
                       stats: [
-                        _Stat(label: 'Entities', value: counts['entities']?.toString() ?? '0'),
-                        _Stat(label: 'Edges', value: counts['edges']?.toString() ?? '0'),
-                        _Stat(label: 'Memories', value: counts['memories']?.toString() ?? '0'),
+                        _Stat(
+                          label: 'Entities',
+                          value: counts['entities']?.toString() ?? '0',
+                        ),
+                        _Stat(
+                          label: 'Edges',
+                          value: counts['edges']?.toString() ?? '0',
+                        ),
+                        _Stat(
+                          label: 'Memories',
+                          value: counts['memories']?.toString() ?? '0',
+                        ),
                       ],
                     ),
                     const SizedBox(height: 16),
@@ -128,9 +149,22 @@ class _KnowledgeGraphScreenState extends State<KnowledgeGraphScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text('Projects', style: TextStyle(color: _purple, fontSize: 16, fontWeight: FontWeight.w700)),
+                                const Text(
+                                  'Projects',
+                                  style: TextStyle(
+                                    color: _brandGreen,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
                                 const SizedBox(height: 8),
-                                Text(entityTypes['project']?.toString() ?? '0', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+                                Text(
+                                  entityTypes['project']?.toString() ?? '0',
+                                  style: const TextStyle(
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
                               ],
                             ),
                           ),
@@ -141,9 +175,22 @@ class _KnowledgeGraphScreenState extends State<KnowledgeGraphScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text('People', style: TextStyle(color: _teal, fontSize: 16, fontWeight: FontWeight.w700)),
+                                const Text(
+                                  'People',
+                                  style: TextStyle(
+                                    color: _teal,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
                                 const SizedBox(height: 8),
-                                Text(entityTypes['person']?.toString() ?? '0', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+                                Text(
+                                  entityTypes['person']?.toString() ?? '0',
+                                  style: const TextStyle(
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
                               ],
                             ),
                           ),
@@ -158,9 +205,22 @@ class _KnowledgeGraphScreenState extends State<KnowledgeGraphScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text('Topics', style: TextStyle(color: _purple, fontSize: 16, fontWeight: FontWeight.w700)),
+                                const Text(
+                                  'Topics',
+                                  style: TextStyle(
+                                    color: _brandGreen,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
                                 const SizedBox(height: 8),
-                                Text(entityTypes['topic']?.toString() ?? '0', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+                                Text(
+                                  entityTypes['topic']?.toString() ?? '0',
+                                  style: const TextStyle(
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
                               ],
                             ),
                           ),
@@ -171,9 +231,22 @@ class _KnowledgeGraphScreenState extends State<KnowledgeGraphScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text('Relations', style: TextStyle(color: _teal, fontSize: 16, fontWeight: FontWeight.w700)),
+                                const Text(
+                                  'Relations',
+                                  style: TextStyle(
+                                    color: _teal,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
                                 const SizedBox(height: 8),
-                                Text(counts['edges']?.toString() ?? '0', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+                                Text(
+                                  counts['edges']?.toString() ?? '0',
+                                  style: const TextStyle(
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
                               ],
                             ),
                           ),
@@ -227,14 +300,23 @@ class _KnowledgeGraphScreenState extends State<KnowledgeGraphScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('Graph patterns', style: TextStyle(color: _purple, fontSize: 18, fontWeight: FontWeight.w800)),
-                            const SizedBox(height: 10),
-                            ...(((patterns['patterns'] as List<dynamic>?) ?? const []).map(
-                              (pattern) => Padding(
-                                padding: const EdgeInsets.only(bottom: 8),
-                                child: Text('• ${pattern.toString()}'),
+                            const Text(
+                              'Graph patterns',
+                              style: TextStyle(
+                                color: _brandGreen,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
                               ),
-                            )),
+                            ),
+                            const SizedBox(height: 10),
+                            ...(((patterns['patterns'] as List<dynamic>?) ??
+                                    const [])
+                                .map(
+                                  (pattern) => Padding(
+                                    padding: const EdgeInsets.only(bottom: 8),
+                                    child: Text('• ${pattern.toString()}'),
+                                  ),
+                                )),
                           ],
                         ),
                       ),
@@ -246,11 +328,17 @@ class _KnowledgeGraphScreenState extends State<KnowledgeGraphScreen> {
                         children: [
                           Text(
                             entities.isEmpty ? 'No entities yet.' : 'Entities',
-                            style: const TextStyle(color: _purple, fontSize: 18, fontWeight: FontWeight.w800),
+                            style: const TextStyle(
+                              color: _brandGreen,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
                           const SizedBox(height: 12),
                           if (entities.isEmpty)
-                            const Text('Approved memories will gradually build your graph here.'),
+                            const Text(
+                              'Approved memories will gradually build your graph here.',
+                            ),
                           ...entities.map(
                             (entity) => Padding(
                               padding: const EdgeInsets.only(bottom: 10),
@@ -291,7 +379,14 @@ class _HeroCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: _purple)),
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.w800,
+              color: _brandGreen,
+            ),
+          ),
           const SizedBox(height: 8),
           Text(subtitle, style: const TextStyle(color: Color(0xFF575C6B))),
           const SizedBox(height: 18),
@@ -306,14 +401,29 @@ class _HeroCard extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.72),
                       borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: Colors.white.withValues(alpha: 0.8)),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.8),
+                      ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(stat.label, style: const TextStyle(fontSize: 12, color: Color(0xFF5E6170))),
+                        Text(
+                          stat.label,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF5E6170),
+                          ),
+                        ),
                         const SizedBox(height: 8),
-                        Text(stat.value, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: _teal)),
+                        Text(
+                          stat.value,
+                          style: const TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                            color: _teal,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -339,27 +449,24 @@ class _GlassPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ClipRRect(
-        borderRadius: BorderRadius.circular(24),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-          child: Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.7),
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.8)),
-            ),
-            child: child,
-          ),
+    borderRadius: BorderRadius.circular(24),
+    child: BackdropFilter(
+      filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+      child: Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.7),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.8)),
         ),
-      );
+        child: child,
+      ),
+    ),
+  );
 }
 
 class _EntityCard extends StatelessWidget {
-  const _EntityCard({
-    required this.entity,
-    required this.onTap,
-  });
+  const _EntityCard({required this.entity, required this.onTap});
 
   final Map<String, dynamic> entity;
   final VoidCallback onTap;
@@ -383,18 +490,20 @@ class _EntityCard extends StatelessWidget {
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: type == 'project' ? _purple.withValues(alpha: 0.14) : _teal.withValues(alpha: 0.14),
+                color: type == 'project'
+                    ? _brandGreen.withValues(alpha: 0.14)
+                    : _teal.withValues(alpha: 0.14),
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Icon(
                 type == 'person'
                     ? Icons.person_rounded
                     : type == 'project'
-                        ? Icons.account_tree_rounded
-                        : type == 'event'
-                            ? Icons.event_rounded
-                            : Icons.device_hub_rounded,
-                color: type == 'project' ? _purple : _teal,
+                    ? Icons.account_tree_rounded
+                    : type == 'event'
+                    ? Icons.event_rounded
+                    : Icons.device_hub_rounded,
+                color: type == 'project' ? _brandGreen : _teal,
               ),
             ),
             const SizedBox(width: 14),
@@ -402,11 +511,20 @@ class _EntityCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(entity['name']?.toString() ?? 'Untitled', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                  Text(
+                    entity['name']?.toString() ?? 'Untitled',
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                   const SizedBox(height: 4),
                   Text(
                     '${type.toUpperCase()} · ${(entity['confidence'] ?? 0).toString()} confidence',
-                    style: const TextStyle(fontSize: 12, color: Color(0xFF686C79)),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF686C79),
+                    ),
                   ),
                 ],
               ),
@@ -427,14 +545,16 @@ class _EntityDetailSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final entity = graph['entity'] as Map<String, dynamic>? ?? const {};
-    final relatedEntities = (graph['related_entities'] as List<dynamic>? ?? const [])
-        .whereType<Map>()
-        .map((item) => item.cast<String, dynamic>())
-        .toList();
-    final relatedMemories = (graph['related_memories'] as List<dynamic>? ?? const [])
-        .whereType<Map>()
-        .map((item) => item.cast<String, dynamic>())
-        .toList();
+    final relatedEntities =
+        (graph['related_entities'] as List<dynamic>? ?? const [])
+            .whereType<Map>()
+            .map((item) => item.cast<String, dynamic>())
+            .toList();
+    final relatedMemories =
+        (graph['related_memories'] as List<dynamic>? ?? const [])
+            .whereType<Map>()
+            .map((item) => item.cast<String, dynamic>())
+            .toList();
     final edges = (graph['edges'] as List<dynamic>? ?? const [])
         .whereType<Map>()
         .map((item) => item.cast<String, dynamic>())
@@ -453,26 +573,46 @@ class _EntityDetailSheet extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(entity['name']?.toString() ?? 'Entity', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: _purple)),
+              Text(
+                entity['name']?.toString() ?? 'Entity',
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w800,
+                  color: _brandGreen,
+                ),
+              ),
               const SizedBox(height: 6),
-              Text(entity['entity_type']?.toString() ?? '', style: const TextStyle(color: _teal, fontWeight: FontWeight.w700)),
+              Text(
+                entity['entity_type']?.toString() ?? '',
+                style: const TextStyle(
+                  color: _teal,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
               const SizedBox(height: 16),
-              _Section(title: 'Related memories', children: relatedMemories.isEmpty
-                  ? [const Text('No related memories yet.')]
-                  : relatedMemories.map((memory) => _MemoryCard(memory: memory)).toList()),
+              _Section(
+                title: 'Related memories',
+                children: relatedMemories.isEmpty
+                    ? [const Text('No related memories yet.')]
+                    : relatedMemories
+                          .map((memory) => _MemoryCard(memory: memory))
+                          .toList(),
+              ),
               const SizedBox(height: 14),
               _Section(
                 title: 'Related entities',
                 children: relatedEntities.isEmpty
                     ? [const Text('No related entities yet.')]
                     : relatedEntities
-                        .map(
-                          (related) => Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: Text('• ${related['name']?.toString() ?? ''}'),
-                          ),
-                        )
-                        .toList(),
+                          .map(
+                            (related) => Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: Text(
+                                '• ${related['name']?.toString() ?? ''}',
+                              ),
+                            ),
+                          )
+                          .toList(),
               ),
               const SizedBox(height: 14),
               _Section(
@@ -480,13 +620,15 @@ class _EntityDetailSheet extends StatelessWidget {
                 children: edges.isEmpty
                     ? [const Text('No edges yet.')]
                     : edges
-                        .map(
-                          (edge) => Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: Text('• ${edge['relation_type']?.toString() ?? ''}'),
-                          ),
-                        )
-                        .toList(),
+                          .map(
+                            (edge) => Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: Text(
+                                '• ${edge['relation_type']?.toString() ?? ''}',
+                              ),
+                            ),
+                          )
+                          .toList(),
               ),
             ],
           ),
@@ -514,7 +656,13 @@ class _Section extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: const TextStyle(fontWeight: FontWeight.w800, color: _purple)),
+          Text(
+            title,
+            style: const TextStyle(
+              fontWeight: FontWeight.w800,
+              color: _brandGreen,
+            ),
+          ),
           const SizedBox(height: 10),
           ...children,
         ],
@@ -540,9 +688,16 @@ class _MemoryCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(memory['title']?.toString() ?? '', style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text(
+            memory['title']?.toString() ?? '',
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
           const SizedBox(height: 4),
-          Text(memory['content']?.toString() ?? '', maxLines: 3, overflow: TextOverflow.ellipsis),
+          Text(
+            memory['content']?.toString() ?? '',
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+          ),
         ],
       ),
     );

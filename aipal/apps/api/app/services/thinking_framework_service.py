@@ -166,7 +166,6 @@ def run_framework(framework: str, context: dict[str, object] | str) -> dict[str,
 
     if framework == "decision_matrix":
         goals = list(payload.get("goals") or [])
-        recent_memories = list(payload.get("recent_memories") or [])
         blockers = list(payload.get("blockers") or [])
         energy = _score_energy(payload)
         weights = {

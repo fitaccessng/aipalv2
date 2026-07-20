@@ -47,8 +47,8 @@ class AipalApp extends StatelessWidget {
         brightness: Brightness.dark,
         scaffoldBackgroundColor: const Color(0xFF0D1117),
         colorScheme: const ColorScheme.dark(
-          primary: Color(0xFFE8A838),
-          secondary: Color(0xFF9B7EDE),
+          primary: Color(0xFFFFC815),
+          secondary: Color(0xFF003B2B),
           surface: Color(0xFF161B22),
         ),
         textTheme: GoogleFonts.nunitoTextTheme(ThemeData.dark().textTheme),

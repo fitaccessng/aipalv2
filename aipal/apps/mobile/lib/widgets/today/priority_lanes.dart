@@ -16,7 +16,7 @@ class PriorityLanes extends StatelessWidget {
 
   static const _lanes = [
     (priority: 2, label: 'High', color: Color(0xFFE8A838)),
-    (priority: 1, label: 'Medium', color: Color(0xFF9B7EDE)),
+    (priority: 1, label: 'Medium', color: Color(0xFFFFC815)),
     (priority: 0, label: 'Low', color: Color(0xFF6E7681)),
   ];
 
@@ -43,11 +43,16 @@ class PriorityLanes extends StatelessWidget {
               child: Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: lane.color.withValues(alpha: 0.18),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: lane.color.withValues(alpha: 0.45)),
+                      border: Border.all(
+                        color: lane.color.withValues(alpha: 0.45),
+                      ),
                     ),
                     child: Text(
                       lane.label,

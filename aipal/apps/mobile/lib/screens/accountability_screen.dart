@@ -4,8 +4,8 @@ import 'package:provider/provider.dart';
 import '../providers/app_state.dart';
 import 'home_shell.dart';
 
-const _purple = Color(0xFF6F5081);
-const _teal = Color(0xFF326667);
+const _brandGreen = Color(0xFF003B2B);
+const _teal = Color(0xFF003B2B);
 
 class AccountabilityScreen extends StatefulWidget {
   const AccountabilityScreen({super.key});
@@ -40,9 +40,16 @@ class _AccountabilityScreenState extends State<AccountabilityScreen> {
   Future<void> _generate() async {
     final api = context.read<AppState>().api;
     final now = DateTime.now();
-    final start = now.subtract(const Duration(days: 6)).toIso8601String().split('T').first;
+    final start = now
+        .subtract(const Duration(days: 6))
+        .toIso8601String()
+        .split('T')
+        .first;
     final end = now.toIso8601String().split('T').first;
-    final snapshot = await api.createAccountabilitySnapshot(periodStart: start, periodEnd: end);
+    final snapshot = await api.createAccountabilitySnapshot(
+      periodStart: start,
+      periodEnd: end,
+    );
     if (!mounted) return;
     setState(() {
       _snapshot = snapshot;
@@ -91,16 +98,28 @@ class _AccountabilityScreenState extends State<AccountabilityScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Weekly accountability', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: _purple)),
+                      const Text(
+                        'Weekly accountability',
+                        style: TextStyle(
+                          fontSize: 28,
+                          fontWeight: FontWeight.w800,
+                          color: _brandGreen,
+                        ),
+                      ),
                       const SizedBox(height: 8),
-                      const Text('A lightweight check on progress, habits, blockers, and your next accountability question.'),
+                      const Text(
+                        'A lightweight check on progress, habits, blockers, and your next accountability question.',
+                      ),
                       const SizedBox(height: 16),
                       Wrap(
                         spacing: 12,
                         runSpacing: 12,
                         children: [
                           FilledButton(
-                            style: FilledButton.styleFrom(backgroundColor: _teal, foregroundColor: Colors.white),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: _teal,
+                              foregroundColor: Colors.white,
+                            ),
                             onPressed: _generate,
                             child: const Text('Generate snapshot'),
                           ),
@@ -121,9 +140,19 @@ class _AccountabilityScreenState extends State<AccountabilityScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Comparison', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: _purple)),
+                        const Text(
+                          'Comparison',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: _brandGreen,
+                          ),
+                        ),
                         const SizedBox(height: 8),
-                        Text(_comparison!['accountability_question']?.toString() ?? ''),
+                        Text(
+                          _comparison!['accountability_question']?.toString() ??
+                              '',
+                        ),
                         const SizedBox(height: 8),
                         Text(_comparison.toString()),
                       ],
@@ -149,14 +178,14 @@ class _GlassPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.72),
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.75)),
-        ),
-        child: child,
-      );
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: 0.72),
+      borderRadius: BorderRadius.circular(24),
+      border: Border.all(color: Colors.white.withValues(alpha: 0.75)),
+    ),
+    child: child,
+  );
 }
 
 class _SnapshotCard extends StatelessWidget {
@@ -169,11 +198,21 @@ class _SnapshotCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Latest snapshot', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: _purple)),
+          const Text(
+            'Latest snapshot',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: _brandGreen,
+            ),
+          ),
           const SizedBox(height: 8),
           Text(snapshotData['reflection']?.toString() ?? 'No reflection yet.'),
           const SizedBox(height: 8),
-          Text('Score: ${snapshotData['score']?.toString() ?? '—'}', style: const TextStyle(color: _teal)),
+          Text(
+            'Score: ${snapshotData['score']?.toString() ?? '—'}',
+            style: const TextStyle(color: _teal),
+          ),
           const SizedBox(height: 8),
           Text('Tasks: ${snapshotData['tasks_summary']?.toString() ?? ''}'),
           const SizedBox(height: 8),

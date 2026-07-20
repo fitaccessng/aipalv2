@@ -7,7 +7,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..models import BusinessProject, BusinessProjectEvent, Memory
+from ..models import BusinessProject, BusinessProjectEvent
 
 _PROJECT_HINTS = {
     "qring": "Qring",
@@ -77,6 +77,8 @@ async def create_project(db: AsyncSession, user_id: UUID, data: dict) -> Busines
     db.add(row)
     await db.commit()
     await db.refresh(row)
+    from .memory_manager import memory_manager
+    await memory_manager.index_row(db, row)
     return row
 
 
@@ -90,6 +92,8 @@ async def update_project(db: AsyncSession, user_id: UUID, project_id: UUID, data
     row.updated_at = datetime.now(UTC)
     await db.commit()
     await db.refresh(row)
+    from .memory_manager import memory_manager
+    await memory_manager.index_row(db, row)
     return row
 
 
@@ -107,6 +111,8 @@ async def create_event(db: AsyncSession, user_id: UUID, project_id: UUID, data: 
     db.add(row)
     await db.commit()
     await db.refresh(row)
+    from .memory_manager import memory_manager
+    await memory_manager.index_row(db, row)
     return row
 
 
@@ -139,6 +145,8 @@ async def get_or_create_project(db: AsyncSession, user_id: UUID, name: str) -> B
     db.add(row)
     await db.commit()
     await db.refresh(row)
+    from .memory_manager import memory_manager
+    await memory_manager.index_row(db, row)
     return row
 
 
