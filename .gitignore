@@ -18,3 +18,25 @@ apps/mobile/fastlane/report.xml
 !**/package.json
 !.github/project.json
 infra/status/out/
+
+# Python virtual environments
+.venv/
+.venv-*/
+venv/
+env/
+**/.venv/
+**/.venv-*/
+**/venv/
+**/env/
+
+# Python generated files
+__pycache__/
+*.py[cod]
+
+# Archives and large local bundles
+*.zip
+*.tar
+*.tar.gz
+
+# OS files
+.DS_Store
