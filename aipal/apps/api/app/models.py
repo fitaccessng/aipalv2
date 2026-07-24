@@ -76,6 +76,7 @@ class User(Base):
     morning_brief_at: Mapped[time | None] = mapped_column(Time, nullable=True)
     evening_recap_at: Mapped[time | None] = mapped_column(Time, nullable=True)
     checkin_enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    knowledge_gap_data_consent: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
 

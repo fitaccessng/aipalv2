@@ -39,6 +39,7 @@ class ProfileResponse(BaseModel):
     morning_brief_at: str | None = None
     evening_recap_at: str | None = None
     checkin_enabled: bool = True
+    knowledge_gap_data_consent: bool = False
 
 
 class ProfileUpdate(BaseModel):
@@ -49,6 +50,7 @@ class ProfileUpdate(BaseModel):
     morning_brief_at: str | None = None
     evening_recap_at: str | None = None
     checkin_enabled: bool | None = None
+    knowledge_gap_data_consent: bool | None = None
 
 
 class TaskCreate(BaseModel):

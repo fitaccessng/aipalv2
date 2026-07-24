@@ -14,8 +14,11 @@ class Settings(BaseSettings):
     magic_link_dev_return_token: bool = True
     llm_provider: str = "deepseek"
     deepseek_api_key: str = ""
+    deepseek_base_url: str = "https://api.deepseek.com"
+    deepseek_model: str = "deepseek-chat"
     deepseek_timeout_seconds: float = 18.0
-    deepseek_max_tokens: int = 220
+    deepseek_max_tokens: int = 700
+    deepseek_temperature: float = 0.25
     openai_api_key: str = ""
     openai_base_url: str = "https://api.openai.com/v1"
     openai_model: str = "gpt-4o-mini"

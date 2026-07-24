@@ -59,6 +59,11 @@ class ReasoningDecision(BaseModel):
     schema_version: Literal["1.0"] = "1.0"
     intents: list[IntentAssessment] = Field(min_length=1, max_length=5)
     primary_intent: str = Field(min_length=1, max_length=80)
+    required_context: list[str] = Field(default_factory=list, max_length=8)
+    required_tools: list[str] = Field(default_factory=list, max_length=6)
+    assumptions: list[str] = Field(default_factory=list, max_length=6)
+    response_plan: list[str] = Field(default_factory=list, max_length=6)
+    confidence: float = Field(default=0.7, ge=0, le=1)
     missing_information: list[str] = Field(default_factory=list, max_length=5)
     mode: ConversationMode = ConversationMode.COMPANION
     emotion: EmotionAssessment = Field(default_factory=EmotionAssessment)
@@ -69,7 +74,7 @@ class ReasoningDecision(BaseModel):
     confirmation_message: str | None = Field(default=None, max_length=300)
     pending_action_resolution: PendingActionResolution = PendingActionResolution.NONE
 
-    @field_validator("missing_information", "planning_notes")
+    @field_validator("required_context", "required_tools", "assumptions", "response_plan", "missing_information", "planning_notes")
     @classmethod
     def clean_bounded_strings(cls, values: list[str]) -> list[str]:
         return [value.strip()[:300] for value in values if value.strip()]

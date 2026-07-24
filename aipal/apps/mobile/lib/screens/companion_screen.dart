@@ -10,17 +10,17 @@ import '../services/live_session.dart';
 import '../services/web_title.dart';
 import '../widgets/plan_draft_card.dart';
 
-// --- AiPal Gemini-Inspired Light Theme Colors ---
-const _background = Color(0xFFFFFFFF);
-const _surface = Color(0xFFF0F4F9); // Light blue-grey ash tone
-const _surfaceVariant = Color(0xFFE9EEF6);
-const _primaryText = Color(0xFF1F1F1F);
-const _secondaryText = Color(0xFF757575);
-const _border = Color(0xFFE3E3E3);
+// Mobile-first Color Palette & Design Tokens
+const Color _kBgColor = Color(0xFFFAFAFA);
+const Color _kSurface = Color(0xFFF1F5F9);
+const Color _kPrimaryText = Color(0xFF0F172A);
+const Color _kSecondaryText = Color(0xFF64748B);
+const Color _kBorderColor = Color(0xFFE2E8F0);
+const Color _kUserBubbleColor = Color(0xFF2563EB);
+const Color _kAssistantBubbleColor = Color(0xFFFFFFFF);
 
-// Cosmic AiPal Sparkle Gradient
-const _aipalGradient = LinearGradient(
-  colors: [Color(0xFF1A73E8), Color(0xFF8AB4F8), Color(0xFFC58AF9)],
+const LinearGradient _kBrandGradient = LinearGradient(
+  colors: [Color(0xFF2563EB), Color(0xFF7C3AED)],
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
 );
@@ -42,8 +42,6 @@ class _CompanionScreenState extends State<CompanionScreen> {
   int? _assistantMessageIndex;
   bool _textSendInFlight = false;
   String? _lastWebTitle;
-  String? _homeToken;
-  Future<Map<String, dynamic>>? _homeFuture;
 
   @override
   void initState() {
@@ -69,41 +67,16 @@ class _CompanionScreenState extends State<CompanionScreen> {
       case LiveState.resting:
         return 'Ready';
       case LiveState.listening:
-        return 'Listening';
+        return 'Listening...';
       case LiveState.thinking:
-        return 'Thinking';
+        return 'Thinking...';
       case LiveState.speaking:
-        return 'Speaking';
+        return 'Speaking...';
       case LiveState.reconnecting:
         return 'Reconnecting';
       case LiveState.failed:
-        return 'Failed';
+        return 'Offline';
     }
-  }
-
-  String _helperText(AppState state, LiveState live) {
-    if (state.turnError != null) return 'Connection issue';
-    if (kIsWeb && state.wakeWordEnabled) {
-      return live == LiveState.resting ? 'Wake word ready' : 'Wake word active';
-    }
-    if (state.checkinBanner != null && live == LiveState.resting) {
-      return state.checkinBanner!;
-    }
-    if (live == LiveState.speaking) return 'Interrupt anytime.';
-    if (live == LiveState.reconnecting) return 'Reconnecting to voice';
-    if (live == LiveState.failed) return 'Voice connection failed';
-    if (live == LiveState.thinking) return 'Thinking';
-    if (live == LiveState.listening) return 'Listening';
-    return 'Voice ready';
-  }
-
-  String _sessionModeLabel(LiveState live, AppState state) {
-    if (state.turnError != null) return 'Need attention';
-    if (live == LiveState.resting) return 'Ready';
-    if (state.lastReply != null && state.lastReply!.trim().isNotEmpty) {
-      return 'AiPal is talking';
-    }
-    return _statusLabel(live);
   }
 
   Future<void> _handleClose(AppState state) async {
@@ -117,14 +90,6 @@ class _CompanionScreenState extends State<CompanionScreen> {
     if (!kIsWeb || _lastWebTitle == title) return;
     _lastWebTitle = title;
     setWebPageTitle(title);
-  }
-
-  Future<Map<String, dynamic>> _companionHomeFuture(AppState state) {
-    if (_homeFuture == null || _homeToken != state.token) {
-      _homeToken = state.token;
-      _homeFuture = state.api.getCompanionHome();
-    }
-    return _homeFuture!;
   }
 
   Future<void> _sendText(AppState state) async {
@@ -155,35 +120,10 @@ class _CompanionScreenState extends State<CompanionScreen> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(state.turnError ?? 'Something went wrong.')),
-      );
-    } finally {
-      _textSendInFlight = false;
-    }
-  }
-
-  Future<void> _sendToolCommand(
-    AppState state,
-    String tool, {
-    required String prompt,
-    Map<String, dynamic>? extra,
-  }) async {
-    if (_textSendInFlight) return;
-    _textSendInFlight = true;
-    _scrollToBottom();
-
-    try {
-      await state.submitCompanionTextTurn(
-        prompt,
-        source: 'tool',
-        sourceContext: {'tool': tool, if (extra != null) ...extra},
-      );
-      if (!mounted) return;
-      _scrollToBottom();
-    } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(state.turnError ?? 'Something went wrong.')),
+        SnackBar(
+          content: Text(state.turnError ?? 'Something went wrong.'),
+          behavior: SnackBarBehavior.floating,
+        ),
       );
     } finally {
       _textSendInFlight = false;
@@ -195,7 +135,7 @@ class _CompanionScreenState extends State<CompanionScreen> {
       if (!_scrollController.hasClients) return;
       _scrollController.animateTo(
         _scrollController.position.maxScrollExtent + 120,
-        duration: const Duration(milliseconds: 280),
+        duration: const Duration(milliseconds: 300),
         curve: Curves.easeOutCubic,
       );
     });
@@ -246,8 +186,8 @@ class _CompanionScreenState extends State<CompanionScreen> {
         final live = state.liveSession.state;
         final isLive = live != LiveState.resting;
         final webTitle = isLive ? 'Audio Call · AiPal' : 'Companion · AiPal';
-        final homeFuture = _companionHomeFuture(state);
         _syncWebTitle(webTitle);
+
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
           if (_syncConversationMessages(state, live)) {
@@ -256,80 +196,32 @@ class _CompanionScreenState extends State<CompanionScreen> {
         });
 
         return Scaffold(
-          backgroundColor: _background,
+          backgroundColor: _kBgColor,
           appBar: PreferredSize(
             preferredSize: const Size.fromHeight(60),
-            child: _AiPalAppBar(
+            child: _SimpleAppBar(
               status: _statusLabel(live),
               live: live,
               onClose: () => unawaited(_handleClose(state)),
             ),
           ),
           body: SafeArea(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final width = constraints.maxWidth > 820
-                    ? 820.0
-                    : constraints.maxWidth;
-
-                return Center(
-                  child: SizedBox(
-                    width: width,
-                    height: constraints.maxHeight,
-                    child: _ChatBody(
-                      state: state,
-                      live: live,
-                      homeFuture: homeFuture,
-                      scrollController: _scrollController,
-                      textController: _textController,
-                      messages: state.companionMessages,
-                      helperText: _helperText(state, live),
-                      modeLabel: _sessionModeLabel(live, state),
-                      onHomeAction: (prompt) =>
-                          unawaited(_sendPrompt(state, prompt)),
-                      onPlanDay: () => unawaited(
-                        _sendToolCommand(
-                          state,
-                          'planner_engine',
-                          prompt: 'Help me plan my day.',
-                          extra: {'plan_kind': 'daily'},
-                        ),
-                      ),
-                      onMorningBrief: () => unawaited(
-                        _sendToolCommand(
-                          state,
-                          'morning_brief',
-                          prompt: 'Give me my morning brief.',
-                        ),
-                      ),
-                      onMeetingHelp: () => unawaited(
-                        _sendToolCommand(
-                          state,
-                          'meeting_assistant',
-                          prompt: 'Help me prepare for my next meeting.',
-                        ),
-                      ),
-                      onProjectRoom: () => unawaited(
-                        _sendToolCommand(
-                          state,
-                          'project_rooms',
-                          prompt: 'Help me with a project room.',
-                        ),
-                      ),
-                      onLifeMap: () => unawaited(
-                        _sendToolCommand(
-                          state,
-                          'life_map',
-                          prompt: 'Show me my Life Map.',
-                        ),
-                      ),
-                      onOpenToday: () => state.goToTab(1),
-                      onMicTap: () => unawaited(state.toggleLive()),
-                      onSendText: () => unawaited(_sendText(state)),
-                    ),
-                  ),
-                );
-              },
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 540),
+                child: _SimpleChatBody(
+                  state: state,
+                  live: live,
+                  scrollController: _scrollController,
+                  textController: _textController,
+                  messages: state.companionMessages,
+                  onSelectPrompt: (prompt) =>
+                      unawaited(_sendPrompt(state, prompt)),
+                  onMicTap: () => unawaited(state.toggleLive()),
+                  onSendText: () => unawaited(_sendText(state)),
+                ),
+              ),
             ),
           ),
         );
@@ -338,8 +230,8 @@ class _CompanionScreenState extends State<CompanionScreen> {
   }
 }
 
-class _AiPalAppBar extends StatelessWidget {
-  const _AiPalAppBar({
+class _SimpleAppBar extends StatelessWidget {
+  const _SimpleAppBar({
     required this.status,
     required this.live,
     required this.onClose,
@@ -351,81 +243,110 @@ class _AiPalAppBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isLiveActive = live != LiveState.resting;
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      color: _background,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          IconButton(
-            icon: const Icon(Icons.close_rounded, color: _secondaryText),
-            onPressed: onClose,
-            tooltip: 'Close',
-          ),
-          Row(
-            children: [
-              const ShaderMask(
-                shaderCallback: _createGradientShader,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(
+          bottom: BorderSide(color: _kBorderColor, width: 0.8),
+        ),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Row(
+          children: [
+            IconButton(
+              onPressed: onClose,
+              icon: const Icon(Icons.arrow_back_rounded, color: _kPrimaryText, size: 20),
+              style: IconButton.styleFrom(
+                backgroundColor: _kSurface,
+                shape: const CircleBorder(),
+                padding: const EdgeInsets.all(8),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Container(
+              width: 32,
+              height: 32,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: _kBrandGradient,
+              ),
+              child: const Center(
                 child: Icon(
                   Icons.auto_awesome_rounded,
                   color: Colors.white,
-                  size: 20,
+                  size: 16,
                 ),
               ),
-              const SizedBox(width: 8),
-              Text(
-                live == LiveState.resting ? 'AiPal' : 'AiPal Live ($status)',
-                style: const TextStyle(
-                  color: _primaryText,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w500,
+            ),
+            const SizedBox(width: 10),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Text(
+                  'AiPal',
+                  style: TextStyle(
+                    color: _kPrimaryText,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(width: 48),
-        ],
+                Row(
+                  children: [
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: isLiveActive
+                            ? const Color(0xFF10B981)
+                            : const Color(0xFF94A3B8),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      status,
+                      style: TextStyle(
+                        color: isLiveActive
+                            ? const Color(0xFF059669)
+                            : _kSecondaryText,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
-class _ChatBody extends StatelessWidget {
-  const _ChatBody({
+class _SimpleChatBody extends StatelessWidget {
+  const _SimpleChatBody({
     required this.state,
     required this.live,
-    required this.homeFuture,
     required this.scrollController,
     required this.textController,
     required this.messages,
-    required this.helperText,
-    required this.modeLabel,
-    required this.onHomeAction,
-    required this.onPlanDay,
-    required this.onMorningBrief,
-    required this.onMeetingHelp,
-    required this.onProjectRoom,
-    required this.onLifeMap,
-    required this.onOpenToday,
+    required this.onSelectPrompt,
     required this.onMicTap,
     required this.onSendText,
   });
 
   final AppState state;
   final LiveState live;
-  final Future<Map<String, dynamic>> homeFuture;
   final ScrollController scrollController;
   final TextEditingController textController;
   final List<Map<String, dynamic>> messages;
-  final String helperText;
-  final String modeLabel;
-  final ValueChanged<String> onHomeAction;
-  final VoidCallback onPlanDay;
-  final VoidCallback onMorningBrief;
-  final VoidCallback onMeetingHelp;
-  final VoidCallback onProjectRoom;
-  final VoidCallback onLifeMap;
-  final VoidCallback onOpenToday;
+  final ValueChanged<String> onSelectPrompt;
   final VoidCallback onMicTap;
   final VoidCallback onSendText;
 
@@ -445,52 +366,32 @@ class _ChatBody extends StatelessWidget {
         Expanded(
           child: ListView(
             controller: scrollController,
-            padding: const EdgeInsets.fromLTRB(24, 16, 24, 20),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
             physics: const BouncingScrollPhysics(),
             children: [
               if (showGreeting) ...[
-                const SizedBox(height: 32),
-                const _AiPalGreetingState(),
-                const SizedBox(height: 20),
-                _SuggestedActionsGrid(
-                  onPlanDay: onPlanDay,
-                  onMorningBrief: onMorningBrief,
-                  onMeetingHelp: onMeetingHelp,
-                  onProjectRoom: onProjectRoom,
-                ),
-                const SizedBox(height: 24),
-                _CompanionHomePanel(future: homeFuture, onAction: onHomeAction),
+                const SizedBox(height: 40),
+                const _MinimalGreeting(),
+                const SizedBox(height: 28),
+                _QuickSuggestions(onSelect: onSelectPrompt),
               ] else ...[
                 for (final message in messages)
                   _MessageBubble(
                     text: message['text'] as String? ?? '',
                     isUser: message['role'] == 'user',
-                    tools: message['tool_actions'] as List?,
                   ),
                 if (hasLiveTranscript)
                   _MessageBubble(text: transcript, isUser: true),
                 if (live != LiveState.resting) ...[
-                  const SizedBox(height: 16),
-                  _VoiceStateBanner(
-                    live: live,
-                    mode: modeLabel,
-                    helper: helperText,
-                  ),
+                  const SizedBox(height: 12),
+                  _VoiceStateBanner(live: live),
                 ],
                 if (state.turnError != null) ...[
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                   _ErrorPanel(errorText: state.turnError!),
                 ],
-                if (live == LiveState.resting &&
-                    state.nextOpenTask != null) ...[
-                  const SizedBox(height: 16),
-                  _NextTaskCard(
-                    title: '${state.nextOpenTask!['title']}',
-                    onTap: onOpenToday,
-                  ),
-                ],
                 if (state.pendingPlanDraft != null) ...[
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                   PlanDraftCard(
                     draft: state.pendingPlanDraft!,
                     onConfirm: () => state.confirmPlanDraft(),
@@ -501,51 +402,57 @@ class _ChatBody extends StatelessWidget {
             ],
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-          child: SafeArea(
-            top: false,
-            child: _InlineComposer(
-              controller: textController,
-              live: live,
-              onMicTap: onMicTap,
-              onSend: onSendText,
-            ),
-          ),
+        _SimpleComposer(
+          controller: textController,
+          live: live,
+          onMicTap: onMicTap,
+          onSend: onSendText,
         ),
       ],
     );
   }
 }
 
-class _AiPalGreetingState extends StatelessWidget {
-  const _AiPalGreetingState();
+class _MinimalGreeting extends StatelessWidget {
+  const _MinimalGreeting();
 
   @override
   Widget build(BuildContext context) {
-    return const Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Column(
       children: [
-        ShaderMask(
-          shaderCallback: _createGradientShader,
-          child: Text(
-            'Hello, friend',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 36,
-              fontWeight: FontWeight.w500,
-              letterSpacing: -0.5,
+        Container(
+          width: 54,
+          height: 54,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: const Color(0xFF2563EB).withValues(alpha: 0.08),
+          ),
+          child: const Center(
+            child: Icon(
+              Icons.auto_awesome_rounded,
+              color: Color(0xFF2563EB),
+              size: 26,
             ),
           ),
         ),
-        SizedBox(height: 4),
-        Text(
+        const SizedBox(height: 16),
+        const Text(
           'How can I help you today?',
+          textAlign: TextAlign.center,
           style: TextStyle(
-            color: Color(0xFFC4C7C5),
-            fontSize: 36,
-            fontWeight: FontWeight.w500,
-            letterSpacing: -0.5,
+            color: _kPrimaryText,
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.4,
+          ),
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'Ask a question, start a task, or speak naturally.',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: _kSecondaryText,
+            fontSize: 13,
           ),
         ),
       ],
@@ -553,8 +460,107 @@ class _AiPalGreetingState extends StatelessWidget {
   }
 }
 
-class _InlineComposer extends StatelessWidget {
-  const _InlineComposer({
+class _QuickSuggestions extends StatelessWidget {
+  const _QuickSuggestions({required this.onSelect});
+
+  final ValueChanged<String> onSelect;
+
+  final List<Map<String, dynamic>> _prompts = const [
+    {'icon': Icons.calendar_today_rounded, 'label': 'Plan my day'},
+    {'icon': Icons.wb_sunny_rounded, 'label': 'Morning brief'},
+    {'icon': Icons.chat_bubble_outline_rounded, 'label': 'Prepare for meeting'},
+    {'icon': Icons.lightbulb_outline_rounded, 'label': 'Brainstorm ideas'},
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 8,
+      runSpacing: 8,
+      children: _prompts.map((item) {
+        final label = item['label'] as String;
+        final icon = item['icon'] as IconData;
+        return Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: () => onSelect(label),
+            borderRadius: BorderRadius.circular(20),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: _kBorderColor),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, size: 15, color: const Color(0xFF2563EB)),
+                  const SizedBox(width: 8),
+                  Text(
+                    label,
+                    style: const TextStyle(
+                      color: _kPrimaryText,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      }).toList(),
+    );
+  }
+}
+
+class _MessageBubble extends StatelessWidget {
+  const _MessageBubble({required this.text, required this.isUser});
+
+  final String text;
+  final bool isUser;
+
+  @override
+  Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final maxBubbleWidth = screenWidth < 520 ? screenWidth * 0.78 : 420.0;
+
+    return Align(
+      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: maxBubbleWidth),
+        child: Container(
+          margin: const EdgeInsets.symmetric(vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
+          decoration: BoxDecoration(
+            color: isUser ? _kUserBubbleColor : _kAssistantBubbleColor,
+            borderRadius: BorderRadius.only(
+              topLeft: const Radius.circular(18),
+              topRight: const Radius.circular(18),
+              bottomLeft: Radius.circular(isUser ? 18 : 4),
+              bottomRight: Radius.circular(isUser ? 4 : 18),
+            ),
+            border: isUser ? null : Border.all(color: _kBorderColor),
+          ),
+          child: Text(
+            text,
+            style: TextStyle(
+              color: isUser ? Colors.white : _kPrimaryText,
+              fontSize: 14.5,
+              height: 1.4,
+              fontWeight: FontWeight.w400,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SimpleComposer extends StatelessWidget {
+  const _SimpleComposer({
     required this.controller,
     required this.live,
     required this.onMicTap,
@@ -568,477 +574,183 @@ class _InlineComposer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 52),
-            padding: const EdgeInsets.fromLTRB(20, 6, 8, 6),
-            decoration: BoxDecoration(
-              color: _surface,
-              borderRadius: BorderRadius.circular(28),
-              border: Border.all(color: _border),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: controller,
-                    minLines: 1,
-                    maxLines: 4,
-                    textInputAction: TextInputAction.send,
-                    onSubmitted: (_) => onSend(),
-                    style: const TextStyle(color: _primaryText, fontSize: 16),
-                    decoration: InputDecoration(
-                      hintText: 'Ask AiPal...',
-                      border: InputBorder.none,
-                      isCollapsed: true,
-                      hintStyle: TextStyle(
-                        color: _secondaryText.withValues(alpha: 0.8),
-                        fontSize: 16,
-                      ),
-                    ),
-                  ),
-                ),
-                Material(
-                  color: Colors.transparent,
-                  shape: const CircleBorder(),
-                  child: InkWell(
-                    onTap: onSend,
-                    customBorder: const CircleBorder(),
-                    child: Container(
-                      width: 40,
-                      height: 40,
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: _aipalGradient,
-                      ),
-                      child: const Icon(
-                        Icons.send_rounded,
-                        color: Colors.white,
-                        size: 19,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+    final isLiveActive = live != LiveState.resting;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(
+          top: BorderSide(color: _kBorderColor, width: 0.8),
         ),
-        const SizedBox(width: 10),
-        InkWell(
-          onTap: onMicTap,
-          customBorder: const CircleBorder(),
-          child: Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: live != LiveState.resting ? _aipalGradient : null,
-              color: live == LiveState.resting ? _surface : null,
-              border: live == LiveState.resting
-                  ? Border.all(color: _border)
-                  : null,
-            ),
-            child: Icon(
-              live != LiveState.resting
-                  ? Icons.stop_rounded
-                  : Icons.mic_none_rounded,
-              color: live != LiveState.resting ? Colors.white : _primaryText,
-              size: 24,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _SuggestedActionsGrid extends StatelessWidget {
-  const _SuggestedActionsGrid({
-    required this.onPlanDay,
-    required this.onMorningBrief,
-    required this.onMeetingHelp,
-    required this.onProjectRoom,
-  });
-
-  final VoidCallback onPlanDay;
-  final VoidCallback onMorningBrief;
-  final VoidCallback onMeetingHelp;
-  final VoidCallback onProjectRoom;
-
-  @override
-  Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      physics: const BouncingScrollPhysics(),
+      ),
       child: Row(
         children: [
-          _PromptGridCard(
-            icon: Icons.calendar_today_rounded,
-            label: 'Plan Day',
-            onTap: onPlanDay,
-          ),
-          _PromptGridCard(
-            icon: Icons.wb_sunny_rounded,
-            label: 'Briefing',
-            onTap: onMorningBrief,
-          ),
-          _PromptGridCard(
-            icon: Icons.chat_bubble_outline_rounded,
-            label: 'Meeting Assist',
-            onTap: onMeetingHelp,
-          ),
-          _PromptGridCard(
-            icon: Icons.layers_rounded,
-            label: 'Project Space',
-            onTap: onProjectRoom,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _PromptGridCard extends StatelessWidget {
-  const _PromptGridCard({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Ink(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            color: _surface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: _border, width: 0.5),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, color: _secondaryText, size: 16),
-              const SizedBox(width: 8),
-              Text(
-                label,
-                style: const TextStyle(
-                  color: _primaryText,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w400,
-                ),
+          Expanded(
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 46),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              decoration: BoxDecoration(
+                color: _kSurface,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: _kBorderColor),
               ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _CompanionHomePanel extends StatelessWidget {
-  const _CompanionHomePanel({required this.future, required this.onAction});
-
-  final Future<Map<String, dynamic>> future;
-  final ValueChanged<String> onAction;
-
-  @override
-  Widget build(BuildContext context) {
-    return FutureBuilder<Map<String, dynamic>>(
-      future: future,
-      builder: (context, snapshot) {
-        final data = snapshot.data;
-        final cards = (data?['cards'] as List? ?? [])
-            .whereType<Map>()
-            .map((item) => item.cast<String, dynamic>())
-            .toList();
-        final loading = snapshot.connectionState == ConnectionState.waiting;
-        final message = data?['message']?.toString().trim();
-        final hasMessage = message != null && message.isNotEmpty;
-
-        if (loading) return const _HomeSkeleton();
-
-        return Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: _surfaceVariant,
-            borderRadius: BorderRadius.circular(24),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+              child: Row(
                 children: [
-                  const ShaderMask(
-                    shaderCallback: _createGradientShader,
-                    child: Icon(
-                      Icons.bubble_chart_rounded,
-                      color: Colors.white,
-                      size: 20,
+                  Expanded(
+                    child: TextField(
+                      controller: controller,
+                      minLines: 1,
+                      maxLines: 4,
+                      textInputAction: TextInputAction.send,
+                      onSubmitted: (_) => onSend(),
+                      style: const TextStyle(
+                        color: _kPrimaryText,
+                        fontSize: 14.5,
+                      ),
+                      decoration: const InputDecoration(
+                        hintText: 'Type a message...',
+                        border: InputBorder.none,
+                        isCollapsed: true,
+                        hintStyle: TextStyle(
+                          color: _kSecondaryText,
+                          fontSize: 14.5,
+                        ),
+                      ),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Your Daily Brief',
-                    style: TextStyle(
-                      color: _primaryText.withValues(alpha: 0.9),
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                    ),
+                  ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: controller,
+                    builder: (context, value, _) {
+                      final hasText = value.text.trim().isNotEmpty;
+                      if (!hasText) return const SizedBox.shrink();
+
+                      return Material(
+                        color: Colors.transparent,
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          onTap: onSend,
+                          customBorder: const CircleBorder(),
+                          child: Container(
+                            padding: const EdgeInsets.all(7),
+                            decoration: const BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: _kBrandGradient,
+                            ),
+                            child: const Icon(
+                              Icons.arrow_upward_rounded,
+                              color: Colors.white,
+                              size: 16,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-              Text(
-                hasMessage ? message : 'Your schedule is currently clear.',
-                style: const TextStyle(
-                  color: _primaryText,
-                  fontSize: 15,
-                  height: 1.5,
-                ),
-              ),
-              if (cards.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: cards.take(4).map((card) {
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: ActionChip(
-                          backgroundColor: _surface,
-                          side: BorderSide.none,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          label: Text(
-                            card['title']?.toString() ?? 'Action',
-                            style: const TextStyle(
-                              color: _primaryText,
-                              fontSize: 13,
-                            ),
-                          ),
-                          onPressed: () {
-                            final prompt = card['prompt']?.toString();
-                            if (prompt != null) onAction(prompt.trim());
-                          },
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _MessageBubble extends StatelessWidget {
-  const _MessageBubble({required this.text, required this.isUser, this.tools});
-
-  final String text;
-  final bool isUser;
-  final List? tools;
-
-  @override
-  Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.sizeOf(context).width;
-    final maxBubbleWidth = screenWidth < 520 ? screenWidth * 0.78 : 560.0;
-
-    return Align(
-      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: maxBubbleWidth),
-        child: Container(
-          margin: const EdgeInsets.symmetric(vertical: 6),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            color: isUser ? _surfaceVariant : _surface,
-            borderRadius: BorderRadius.only(
-              topLeft: const Radius.circular(18),
-              topRight: const Radius.circular(18),
-              bottomLeft: Radius.circular(isUser ? 18 : 6),
-              bottomRight: Radius.circular(isUser ? 6 : 18),
             ),
-            border: Border.all(color: _border, width: 0.6),
           ),
-          child: Column(
-            crossAxisAlignment: isUser
-                ? CrossAxisAlignment.end
-                : CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                text,
-                style: const TextStyle(
-                  color: _primaryText,
-                  fontSize: 14.5,
-                  height: 1.42,
-                  fontWeight: FontWeight.w400,
+          const SizedBox(width: 8),
+          Material(
+            color: Colors.transparent,
+            shape: const CircleBorder(),
+            child: InkWell(
+              onTap: onMicTap,
+              customBorder: const CircleBorder(),
+              child: Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: isLiveActive ? _kBrandGradient : null,
+                  color: isLiveActive ? null : _kSurface,
+                  border: isLiveActive ? null : Border.all(color: _kBorderColor),
+                ),
+                child: Icon(
+                  isLiveActive ? Icons.stop_rounded : Icons.mic_rounded,
+                  color: isLiveActive ? Colors.white : _kPrimaryText,
+                  size: 20,
                 ),
               ),
-              if (tools != null && tools!.isNotEmpty) ...[
-                const SizedBox(height: 6),
-                Text(
-                  tools!.join(' · '),
-                  style: TextStyle(
-                    color: _secondaryText.withValues(alpha: 0.75),
-                    fontSize: 11,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
 }
 
 class _VoiceStateBanner extends StatelessWidget {
-  const _VoiceStateBanner({
-    required this.live,
-    required this.mode,
-    required this.helper,
-  });
+  const _VoiceStateBanner({required this.live});
 
   final LiveState live;
-  final String mode;
-  final String helper;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: _surfaceVariant,
-        borderRadius: BorderRadius.circular(20),
+        color: const Color(0xFFEFF6FF),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFBFDBFE)),
       ),
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          if (live == LiveState.thinking)
-            const SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: Colors.blueAccent,
-              ),
-            )
-          else
-            const Icon(Icons.blur_on_rounded, color: Colors.blueAccent),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  mode,
-                  style: const TextStyle(
-                    color: _primaryText,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                Text(
-                  helper,
-                  style: const TextStyle(color: _secondaryText, fontSize: 13),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _HomeSkeleton extends StatelessWidget {
-  const _HomeSkeleton();
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: _surfaceVariant,
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            height: 16,
-            width: 140,
-            decoration: BoxDecoration(
-              color: _surface,
-              borderRadius: BorderRadius.circular(8),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Container(
+          const SizedBox(
+            width: 14,
             height: 14,
-            width: double.infinity,
-            decoration: BoxDecoration(
-              color: _surface,
-              borderRadius: BorderRadius.circular(8),
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: Color(0xFF2563EB),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Text(
+            live == LiveState.thinking ? 'AiPal is thinking...' : 'Listening...',
+            style: const TextStyle(
+              color: Color(0xFF1E3A8A),
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],
       ),
-    );
-  }
-}
-
-class _NextTaskCard extends StatelessWidget {
-  const _NextTaskCard({required this.title, required this.onTap});
-  final String title;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListTile(
-      tileColor: _surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      title: Text(title, style: const TextStyle(color: _primaryText)),
-      trailing: const Icon(Icons.chevron_right_rounded, color: _secondaryText),
-      onTap: onTap,
     );
   }
 }
 
 class _ErrorPanel extends StatelessWidget {
   const _ErrorPanel({required this.errorText});
+
   final String errorText;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFEBEE),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.redAccent.withValues(alpha: 0.2)),
+        color: const Color(0xFFFEF2F2),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFFCA5A5)),
       ),
-      child: Text(
-        errorText,
-        style: const TextStyle(color: Colors.redAccent, fontSize: 14),
+      child: Row(
+        children: [
+          const Icon(Icons.error_outline_rounded, color: Color(0xFFDC2626), size: 18),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              errorText,
+              style: const TextStyle(
+                color: Color(0xFF991B1B),
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 }
-
-Shader _createGradientShader(Rect bounds) =>
-    _aipalGradient.createShader(bounds);

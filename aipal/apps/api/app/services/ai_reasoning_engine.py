@@ -114,7 +114,13 @@ async def generate_reasoned_final_response(
         confirmation_message=confirmation_message,
         validation_errors=validation_errors,
     )
-    reply = (await llm(messages)).strip()
+    reply = (
+        await llm(
+            messages,
+            max_tokens=get_settings().deepseek_max_tokens,
+            timeout_seconds=get_settings().deepseek_timeout_seconds,
+        )
+    ).strip()
     if not reply:
         raise ReasoningContractError("Final response was empty")
     return reply, int((time.perf_counter() - started) * 1_000)
@@ -147,7 +153,11 @@ async def stream_reasoned_final_response(
         validation_errors=validation_errors,
     )
     emitted = False
-    async for chunk in llm_stream(messages):
+    async for chunk in llm_stream(
+        messages,
+        max_tokens=get_settings().deepseek_max_tokens,
+        timeout_seconds=get_settings().deepseek_timeout_seconds,
+    ):
         if chunk:
             emitted = True
             yield chunk
@@ -171,6 +181,11 @@ def _reasoned_final_messages(
     decision_evidence = {
         "primary_intent": decision.primary_intent,
         "intents": [item.model_dump() for item in decision.intents],
+        "required_context": decision.required_context,
+        "required_tools": decision.required_tools,
+        "assumptions": decision.assumptions,
+        "response_plan": decision.response_plan,
+        "confidence": decision.confidence,
         "mode": decision.mode.value,
         "emotion": decision.emotion.model_dump(),
         "missing_information": decision.missing_information,

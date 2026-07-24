@@ -389,8 +389,6 @@ async def _run_turn_pipeline(
                 payload["plan_draft"] = (
                     draft.model_dump() if hasattr(draft, "model_dump") else draft
                 )
-            await send(payload)
-            turn_completed_sent = True
             closing_queued = await enqueue_speech(None)
             if closing_queued:
                 join_task = asyncio.create_task(tts_queue.join())
@@ -419,6 +417,8 @@ async def _run_turn_pipeline(
                     "failed": tts_failed,
                 }
             )
+            await send(payload)
+            turn_completed_sent = True
             log.info(
                 "live_voice turn_complete user=%s session=%s turn=%s reply_len=%d metrics=%s",
                 user.id,

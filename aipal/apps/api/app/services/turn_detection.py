@@ -626,9 +626,8 @@ class LocalStatisticalEndpointClassifier:
         features.append(f"has_temporal_hint:{int(bool(_DATE_OR_TIME_HINT.search(compact)))}")
         features.append(f"has_correction_tail:{int(bool(_CORRECTION_TAIL.search(compact)))}")
         features.append(f"has_list_tail:{int(bool(_LIST_TAIL.search(compact)))}")
-        features.append(
-            f"has_open_tail:{int(bool(re.search(r'(?:,|:|;|/|\\-|\\.\\.\\.|…)$', compact)))}"
-        )
+        has_open_tail = bool(re.search(r'(?:,|:|;|/|\-|\.\.\.|…)$', compact))
+        features.append(f"has_open_tail:{int(has_open_tail)}")
         features.append(f"leading_blank:{int(not compact)}")
         if context is not None and context.previous_transcript:
             prev_similarity = _semantic_similarity(context.previous_transcript, compact)

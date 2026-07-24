@@ -22,6 +22,7 @@ def user_to_profile(user: User) -> ProfileResponse:
         morning_brief_at=time_to_str(user.morning_brief_at),
         evening_recap_at=time_to_str(user.evening_recap_at),
         checkin_enabled=user.checkin_enabled,
+        knowledge_gap_data_consent=user.knowledge_gap_data_consent,
     )
 
 
@@ -50,6 +51,8 @@ async def update_profile(
         user.evening_recap_at = str_to_time(body.evening_recap_at)
     if body.checkin_enabled is not None:
         user.checkin_enabled = body.checkin_enabled
+    if body.knowledge_gap_data_consent is not None:
+        user.knowledge_gap_data_consent = body.knowledge_gap_data_consent
     await db.commit()
     await db.refresh(user)
     return user_to_profile(user)

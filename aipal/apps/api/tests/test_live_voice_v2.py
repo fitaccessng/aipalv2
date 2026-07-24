@@ -232,6 +232,11 @@ async def test_llm_chat_stream_deepseek_parses_sse():
     with patch("app.llm_provider.settings") as mock_settings:
         mock_settings.llm_provider = "deepseek"
         mock_settings.deepseek_api_key = "test-key"
+        mock_settings.deepseek_base_url = "https://api.deepseek.com"
+        mock_settings.deepseek_model = "deepseek-chat"
+        mock_settings.deepseek_max_tokens = 700
+        mock_settings.deepseek_temperature = 0.25
+        mock_settings.deepseek_timeout_seconds = 18
         with patch("app.llm_provider.httpx.AsyncClient", return_value=FakeClient()):
             chunks = []
             async for c in llm_chat_stream([
@@ -240,6 +245,74 @@ async def test_llm_chat_stream_deepseek_parses_sse():
             ]):
                 chunks.append(c)
             assert chunks == ["Hello"]
+
+
+@pytest.mark.asyncio
+async def test_llm_chat_deepseek_active_without_fallback_uses_configured_model():
+    from app.llm_provider import active_provider_status, llm_chat
+
+    captured = {}
+
+    class FakeResp:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {"choices": [{"message": {"content": "DeepSeek hello"}}]}
+
+    class FakeClient:
+        async def post(self, url, **kwargs):
+            captured["url"] = url
+            captured["kwargs"] = kwargs
+            return FakeResp()
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return None
+
+    with patch("app.llm_provider.settings") as mock_settings:
+        mock_settings.llm_provider = "deepseek"
+        mock_settings.deepseek_api_key = "test-key"
+        mock_settings.deepseek_base_url = "https://api.deepseek.com"
+        mock_settings.deepseek_model = "deepseek-chat"
+        mock_settings.deepseek_max_tokens = 700
+        mock_settings.deepseek_temperature = 0.25
+        mock_settings.deepseek_timeout_seconds = 18
+        status = active_provider_status()
+        with patch("app.llm_provider.httpx.AsyncClient", return_value=FakeClient()):
+            reply = await llm_chat([
+                {"role": "system", "content": "# Canonical runtime contract v2.0"},
+                {"role": "user", "content": "hi"},
+            ])
+
+    assert status.provider == "deepseek"
+    assert status.model == "deepseek-chat"
+    assert status.fallback_active is False
+    assert reply == "DeepSeek hello"
+    assert captured["url"] == "https://api.deepseek.com/chat/completions"
+    assert captured["kwargs"]["json"]["model"] == "deepseek-chat"
+    assert captured["kwargs"]["json"]["max_tokens"] == 700
+
+
+@pytest.mark.asyncio
+async def test_llm_chat_deepseek_missing_key_does_not_silently_fallback():
+    from app.llm_provider import active_provider_status, llm_chat
+
+    with patch("app.llm_provider.settings") as mock_settings:
+        mock_settings.llm_provider = "deepseek"
+        mock_settings.deepseek_api_key = ""
+        mock_settings.deepseek_model = "deepseek-chat"
+        status = active_provider_status()
+        with pytest.raises(RuntimeError, match="DEEPSEEK_API_KEY"):
+            await llm_chat([
+                {"role": "system", "content": "# Canonical runtime contract v2.0"},
+                {"role": "user", "content": "hi"},
+            ])
+
+    assert status.fallback_active is True
+    assert status.fallback_reason == "missing_deepseek_api_key"
 
 
 @pytest.mark.asyncio

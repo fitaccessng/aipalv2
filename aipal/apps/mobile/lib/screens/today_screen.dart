@@ -9,6 +9,22 @@ import '../widgets/today/focus_timer_bar.dart';
 import '../widgets/today/today_empty.dart';
 import 'task_detail_screen.dart';
 
+// Premium Color System & Visual Tokens
+const Color _kBgColor = Color(0xFFF8FAFC);
+const Color _kCardBg = Colors.white;
+const Color _kPrimary = Color(0xFF2563EB);
+const Color _kTextPrimary = Color(0xFF0F172A);
+const Color _kTextSecondary = Color(0xFF64748B);
+const Color _kBorderColor = Color(0xFFE2E8F0);
+const Color _kSuccess = Color(0xFF10B981);
+const Color _kDanger = Color(0xFFEF4444);
+
+const LinearGradient _kBrandGradient = LinearGradient(
+  colors: [Color(0xFF2563EB), Color(0xFF7C3AED)],
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
+);
+
 class TodayScreen extends StatefulWidget {
   const TodayScreen({super.key});
 
@@ -28,15 +44,25 @@ class _TodayScreenState extends State<TodayScreen> {
     });
   }
 
+  void _syncWebTitle(String title) {
+    if (!kIsWeb || _lastWebTitle == title) return;
+    _lastWebTitle = title;
+    setWebPageTitle(title);
+  }
+
   Future<void> _suggestDay(AppState state, {String? template}) async {
     await state.suggestDayPlan(template: template);
     if (!mounted) return;
 
     final notice = state.suggestDayNotice;
     if (notice != null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(notice)));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(notice),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+      );
       state.clearSuggestDayNotice();
     }
   }
@@ -103,9 +129,11 @@ class _TodayScreenState extends State<TodayScreen> {
   }
 
   void _openTaskDetail(Map<String, dynamic> task) {
+    final taskId = task['id']?.toString();
+    if (taskId == null || taskId.isEmpty) return;
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => TaskDetailScreen(taskId: task['id'].toString()),
+        builder: (_) => TaskDetailScreen(taskId: taskId),
       ),
     );
   }
@@ -113,12 +141,6 @@ class _TodayScreenState extends State<TodayScreen> {
   Future<void> _loadAndReview(AppState state) async {
     await state.loadEveningPayload();
     if (mounted) _openReview(state);
-  }
-
-  void _syncWebTitle(String title) {
-    if (!kIsWeb || _lastWebTitle == title) return;
-    _lastWebTitle = title;
-    setWebPageTitle(title);
   }
 
   @override
@@ -132,6 +154,7 @@ class _TodayScreenState extends State<TodayScreen> {
         final upNext = view?['up_next'] as Map<String, dynamic>?;
         final todayItems =
             (view?['today_items'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+
         final agendaOpen = todayItems
             .where(
               (item) => !{
@@ -148,11 +171,9 @@ class _TodayScreenState extends State<TodayScreen> {
         final now =
             (sections?['now'] as List?)?.cast<Map<String, dynamic>>() ?? [];
         final upcoming =
-            (sections?['upcoming'] as List?)?.cast<Map<String, dynamic>>() ??
-            [];
+            (sections?['upcoming'] as List?)?.cast<Map<String, dynamic>>() ?? [];
         final completed =
-            (sections?['completed'] as List?)?.cast<Map<String, dynamic>>() ??
-            [];
+            (sections?['completed'] as List?)?.cast<Map<String, dynamic>>() ?? [];
 
         final focus = state.focusTask;
         final planDraft = state.pendingPlanDraft;
@@ -162,227 +183,168 @@ class _TodayScreenState extends State<TodayScreen> {
         final streak = summary?['streak_days'] as int? ?? 0;
 
         return Scaffold(
-          backgroundColor: const Color(0xFFFAF9F5),
-          floatingActionButton: FloatingActionButton(
-            backgroundColor: const Color(0xFFFFC815),
+          backgroundColor: _kBgColor,
+          floatingActionButton: FloatingActionButton.extended(
+            backgroundColor: _kPrimary,
             foregroundColor: Colors.white,
+            elevation: 4,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             onPressed: _addTask,
-            child: const Icon(Icons.add_rounded),
+            icon: const Icon(Icons.add_rounded, size: 22),
+            label: const Text(
+              'Add Task',
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+            ),
           ),
           body: Stack(
             children: [
               const _TodayBackground(),
-              Column(
-                children: [
-                  if (focus != null)
-                    FocusTimerBar(
-                      taskTitle: focus['title'] as String,
-                      totalSeconds: state.focusSeconds,
-                      onComplete: () => state.completeFocusTask(),
-                      onCancel: () => state.cancelFocus(),
-                    ),
-                  Expanded(
-                    child: RefreshIndicator(
-                      onRefresh: state.refreshTodayView,
-                      child: view == null
-                          ? const Center(child: CircularProgressIndicator())
-                          : ListView(
-                              padding: const EdgeInsets.fromLTRB(
-                                20,
-                                34,
-                                20,
-                                96,
-                              ),
-                              children: [
-                                _TodayHeader(
-                                  done: done,
-                                  total: total,
-                                  streak: streak,
-                                  onReview: () => _loadAndReview(state),
-                                ),
-                                const SizedBox(height: 22),
-
-                                _RoutineChips(
-                                  busy: state.loading,
-                                  onSelect: (template) =>
-                                      _suggestDay(state, template: template),
-                                  onSuggest: () => _showSuggestSheet(state),
-                                ),
-
-                                const SizedBox(height: 18),
-
-                                if (planDraft != null)
-                                  _GlassPanel(
-                                    child: PlanDraftCard(
-                                      draft: planDraft,
-                                      onConfirm: state.confirmPlanDraft,
-                                      onDiscard: state.discardPlanDraft,
-                                    ),
+              SafeArea(
+                child: Column(
+                  children: [
+                    if (focus != null)
+                      FocusTimerBar(
+                        taskTitle: focus['title'] as String? ?? 'Focus Session',
+                        totalSeconds: state.focusSeconds,
+                        onComplete: () => state.completeFocusTask(),
+                        onCancel: () => state.cancelFocus(),
+                      ),
+                    Expanded(
+                      child: RefreshIndicator(
+                        onRefresh: state.refreshTodayView,
+                        color: _kPrimary,
+                        child: view == null
+                            ? const Center(
+                                child: CircularProgressIndicator(color: _kPrimary),
+                              )
+                            : ListView(
+                                padding: const EdgeInsets.fromLTRB(20, 20, 20, 96),
+                                physics: const BouncingScrollPhysics(),
+                                children: [
+                                  // Dynamic Date & Stat Header
+                                  _TodayHeader(
+                                    done: done,
+                                    total: total,
+                                    streak: streak,
+                                    onReview: () => _loadAndReview(state),
                                   ),
 
-                                if ((summary?['total'] as int? ?? 0) == 0 &&
-                                    upNext == null &&
-                                    todayItems.isEmpty) ...[
                                   const SizedBox(height: 20),
-                                  SizedBox(
-                                    height:
-                                        MediaQuery.of(context).size.height *
-                                        0.35,
-                                    child: TodayEmpty(
-                                      onGoCompanion: () => state.goToTab(0),
-                                    ),
+
+                                  // Quick Routine Presets Selector
+                                  _RoutineChips(
+                                    busy: state.loading,
+                                    onSelect: (template) =>
+                                        _suggestDay(state, template: template),
+                                    onSuggest: () => _showSuggestSheet(state),
                                   ),
-                                ] else ...[
+
                                   const SizedBox(height: 20),
-                                  LayoutBuilder(
-                                    builder: (context, constraints) {
-                                      final desktop =
-                                          constraints.maxWidth >= 920;
 
-                                      if (!desktop) {
-                                        return Column(
-                                          children: [
-                                            if (agendaOpen.isNotEmpty)
-                                              _AgendaColumn(
-                                                open: agendaOpen,
-                                                completed: agendaCompleted,
-                                                completedExpanded:
-                                                    _completedExpanded,
-                                                onToggleCompleted: () =>
-                                                    setState(
-                                                      () => _completedExpanded =
-                                                          !_completedExpanded,
-                                                    ),
-                                                onComplete:
-                                                    state.completeTodayItem,
-                                                onSnooze: (id) =>
-                                                    state.snoozeTodayItem(id),
-                                                onStartFocus: (item) => state
-                                                    .startFocusTodayItem(item),
-                                                onCancel: state.cancelTodayItem,
-                                              )
-                                            else if (upNext != null)
-                                              _UpNextPremiumCard(
-                                                task: upNext,
-                                                onStartFocus: () =>
-                                                    state.startFocus(upNext),
-                                                onOpen: () =>
-                                                    _openTaskDetail(upNext),
-                                                onDone: () =>
-                                                    state.completeTask(
-                                                      upNext['id'] as int,
-                                                    ),
-                                                onBreakdown: () =>
-                                                    state.breakdownTask(
-                                                      upNext['id'] as int,
-                                                    ),
-                                              ),
-                                            const SizedBox(height: 22),
-                                            if (agendaOpen.isEmpty)
-                                              _TasksColumn(
-                                                now: now,
-                                                upcoming: upcoming,
-                                                completed: completed,
-                                                completedExpanded:
-                                                    _completedExpanded,
-                                                onToggleCompleted: () =>
-                                                    setState(
-                                                      () => _completedExpanded =
-                                                          !_completedExpanded,
-                                                    ),
-                                                onOpenTask: _openTaskDetail,
-                                                onComplete: (id) =>
-                                                    state.completeTask(id),
-                                              ),
-                                            const SizedBox(height: 22),
-                                            _FocusLanesPanel(
-                                              tasks: [...now, ...upcoming],
-                                            ),
-                                          ],
-                                        );
-                                      }
+                                  // AI Plan Draft Preview Card if present
+                                  if (planDraft != null) ...[
+                                    _GlassPanel(
+                                      child: PlanDraftCard(
+                                        draft: planDraft,
+                                        onConfirm: state.confirmPlanDraft,
+                                        onDiscard: state.discardPlanDraft,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 20),
+                                  ],
 
-                                      return Row(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Expanded(
-                                            flex: 2,
-                                            child: Column(
-                                              children: [
-                                                if (agendaOpen.isNotEmpty)
-                                                  _AgendaColumn(
-                                                    open: agendaOpen,
-                                                    completed: agendaCompleted,
-                                                    completedExpanded:
-                                                        _completedExpanded,
-                                                    onToggleCompleted: () => setState(
-                                                      () => _completedExpanded =
-                                                          !_completedExpanded,
-                                                    ),
-                                                    onComplete:
-                                                        state.completeTodayItem,
-                                                    onSnooze: (id) => state
-                                                        .snoozeTodayItem(id),
-                                                    onStartFocus: (item) => state
-                                                        .startFocusTodayItem(
-                                                          item,
-                                                        ),
-                                                    onCancel:
-                                                        state.cancelTodayItem,
-                                                  )
-                                                else if (upNext != null)
-                                                  _UpNextPremiumCard(
-                                                    task: upNext,
-                                                    onStartFocus: () => state
-                                                        .startFocus(upNext),
-                                                    onOpen: () =>
-                                                        _openTaskDetail(upNext),
-                                                    onDone: () =>
-                                                        state.completeTask(
-                                                          upNext['id'] as int,
-                                                        ),
-                                                    onBreakdown: () =>
-                                                        state.breakdownTask(
-                                                          upNext['id'] as int,
-                                                        ),
-                                                  ),
-                                                const SizedBox(height: 22),
-                                                if (agendaOpen.isEmpty)
-                                                  _TasksColumn(
-                                                    now: now,
-                                                    upcoming: upcoming,
-                                                    completed: completed,
-                                                    completedExpanded:
-                                                        _completedExpanded,
-                                                    onToggleCompleted: () => setState(
-                                                      () => _completedExpanded =
-                                                          !_completedExpanded,
-                                                    ),
-                                                    onOpenTask: _openTaskDetail,
-                                                    onComplete: (id) =>
-                                                        state.completeTask(id),
-                                                  ),
-                                              ],
-                                            ),
-                                          ),
-                                          const SizedBox(width: 24),
-                                          SizedBox(
-                                            width: 330,
-                                            child: _FocusLanesPanel(
-                                              tasks: [...now, ...upcoming],
-                                            ),
-                                          ),
-                                        ],
-                                      );
-                                    },
-                                  ),
+                                  // Empty State vs Populated Tasks View
+                                  if (total == 0 &&
+                                      upNext == null &&
+                                      todayItems.isEmpty &&
+                                      now.isEmpty &&
+                                      upcoming.isEmpty) ...[
+                                    SizedBox(
+                                      height: MediaQuery.of(context).size.height * 0.45,
+                                      child: TodayEmpty(
+                                        onGoCompanion: () => state.goToTab(0),
+                                      ),
+                                    ),
+                                  ] else ...[
+                                    // Highlighted Priority Up Next Card
+                                    if (upNext != null) ...[
+                                      _UpNextPremiumCard(
+                                        task: upNext,
+                                        onStartFocus: () =>
+                                            state.startFocus(upNext),
+                                        onOpen: () => _openTaskDetail(upNext),
+                                        onDone: () async {
+                                          final id = upNext['id'] as int?;
+                                          if (id != null) {
+                                            await state.completeTask(id);
+                                          }
+                                        },
+                                      ),
+                                      const SizedBox(height: 24),
+                                    ],
+
+                                    // Main Today Agenda Items
+                                    if (todayItems.isNotEmpty)
+                                      _AgendaColumn(
+                                        open: agendaOpen,
+                                        completed: agendaCompleted,
+                                        completedExpanded: _completedExpanded,
+                                        onToggleCompleted: () => setState(
+                                          () => _completedExpanded =
+                                              !_completedExpanded,
+                                        ),
+                                        onComplete: state.completeTodayItem,
+                                        onSnooze: (id) =>
+                                            state.snoozeTodayItem(id),
+                                        onStartFocus: (item) =>
+                                            state.startFocusTodayItem(item),
+                                        onCancel: state.cancelTodayItem,
+                                        onOpenDetail: _openTaskDetail,
+                                      )
+                                    else ...[
+                                      if (now.isNotEmpty) ...[
+                                        _TaskSection(
+                                          title: 'Do Now',
+                                          icon: Icons.bolt_rounded,
+                                          iconColor: const Color(0xFFF59E0B),
+                                          tasks: now,
+                                          onOpenDetail: _openTaskDetail,
+                                          onComplete: (id) =>
+                                              state.completeTask(id),
+                                        ),
+                                        const SizedBox(height: 20),
+                                      ],
+                                      if (upcoming.isNotEmpty) ...[
+                                        _TaskSection(
+                                          title: 'Upcoming Today',
+                                          icon: Icons.schedule_rounded,
+                                          iconColor: _kPrimary,
+                                          tasks: upcoming,
+                                          onOpenDetail: _openTaskDetail,
+                                          onComplete: (id) =>
+                                              state.completeTask(id),
+                                        ),
+                                        const SizedBox(height: 20),
+                                      ],
+                                      if (completed.isNotEmpty) ...[
+                                        _TaskSection(
+                                          title: 'Completed Today',
+                                          icon: Icons.check_circle_rounded,
+                                          iconColor: _kSuccess,
+                                          tasks: completed,
+                                          isCompleted: true,
+                                          onOpenDetail: _openTaskDetail,
+                                          onComplete: (id) {},
+                                        ),
+                                      ],
+                                    ],
+                                  ],
                                 ],
-                              ],
-                            ),
+                              ),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),
@@ -405,74 +367,146 @@ class _TodayHeader extends StatelessWidget {
   final int streak;
   final VoidCallback onReview;
 
+  String _formattedDate() {
+    final now = DateTime.now();
+    final months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+    ];
+    final days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    return '${days[now.weekday % 7]}, ${months[now.month - 1]} ${now.day}';
+  }
+
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final compact = constraints.maxWidth < 560;
-        final heading = Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'My Day',
-              style: TextStyle(
-                fontFamily: 'Manrope',
-                fontSize: 44,
-                height: 1,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -1.4,
-                color: Color(0xFF1B1C1A),
-              ),
-            ),
-            const SizedBox(height: 14),
-            Wrap(
-              spacing: 16,
-              runSpacing: 8,
-              children: [
-                _MiniStat(
-                  value: '$done/$total',
-                  label: 'items completed',
-                  icon: Icons.check_circle_outline_rounded,
-                ),
-                _MiniStat(
-                  value: '$streak day',
-                  label: 'streak',
-                  icon: Icons.trending_up_rounded,
-                ),
-              ],
-            ),
-          ],
-        );
+    final double progress = total > 0 ? (done / total).clamp(0.0, 1.0) : 0.0;
+    final int percentage = (progress * 100).round();
 
-        if (compact) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: _kCardBg,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: _kBorderColor),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x080F172A),
+            blurRadius: 16,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              heading,
-              const SizedBox(height: 16),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: _GlassButton(
-                  icon: Icons.history_edu_rounded,
-                  label: 'Review Progress',
-                  onTap: onReview,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _formattedDate().toUpperCase(),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.2,
+                      color: _kTextSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Today\'s Plan',
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.6,
+                      color: _kTextPrimary,
+                    ),
+                  ),
+                ],
+              ),
+              Row(
+                children: [
+                  if (streak > 0)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFEF3C7),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFFDE68A)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Text('🔥', style: TextStyle(fontSize: 13)),
+                          const SizedBox(width: 4),
+                          Text(
+                            '$streak',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFFB45309),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(width: 8),
+                  OutlinedButton.icon(
+                    onPressed: onReview,
+                    icon: const Icon(Icons.wb_twilight_rounded, size: 16, color: _kPrimary),
+                    label: const Text(
+                      'Review',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _kPrimary),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      side: const BorderSide(color: Color(0xFFBFDBFE)),
+                      backgroundColor: const Color(0xFFEFF6FF),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 18),
+
+          // Progress bar & text
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                '$done of $total tasks completed',
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: _kTextSecondary,
+                ),
+              ),
+              Text(
+                '$percentage%',
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  color: _kPrimary,
                 ),
               ),
             ],
-          );
-        }
-
-        return Row(
-          children: [
-            Expanded(child: heading),
-            _GlassButton(
-              icon: Icons.history_edu_rounded,
-              label: 'Review Progress',
-              onTap: onReview,
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+              value: progress,
+              minHeight: 8,
+              backgroundColor: const Color(0xFFF1F5F9),
+              valueColor: const AlwaysStoppedAnimation<Color>(_kPrimary),
             ),
-          ],
-        );
-      },
+          ),
+        ],
+      ),
     );
   }
 }
@@ -488,17 +522,88 @@ class _RoutineChips extends StatelessWidget {
   final ValueChanged<String> onSelect;
   final VoidCallback onSuggest;
 
+  final List<Map<String, dynamic>> _presets = const [
+    {'id': 'focus', 'label': '⚡ Deep Focus', 'icon': Icons.bolt_rounded},
+    {'id': 'meetings', 'label': '📅 Meeting Heavy', 'icon': Icons.calendar_month_rounded},
+    {'id': 'balanced', 'label': '🧘 Balanced', 'icon': Icons.self_improvement_rounded},
+  ];
+
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 10,
-      runSpacing: 10,
-      children: [
-        _ChipButton(label: 'Work', onTap: () => onSelect('work')),
-        _ChipButton(label: 'Deep Work', onTap: () => onSelect('deep_work')),
-        _ChipButton(label: 'Wellness', onTap: () => onSelect('wellness')),
-        _GradientChip(busy: busy, label: 'Suggest for me', onTap: onSuggest),
-      ],
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      physics: const BouncingScrollPhysics(),
+      child: Row(
+        children: [
+          // AI Custom Suggestion Pill Button
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: busy ? null : onSuggest,
+              borderRadius: BorderRadius.circular(16),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  gradient: _kBrandGradient,
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [
+                    BoxShadow(
+                      color: _kPrimary.withValues(alpha: 0.25),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 16),
+                    SizedBox(width: 8),
+                    Text(
+                      'AI Auto-Plan',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+
+          // Preset Chips
+          ..._presets.map((p) {
+            return Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: busy ? null : () => onSelect(p['id'] as String),
+                  borderRadius: BorderRadius.circular(16),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: _kCardBg,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: _kBorderColor),
+                    ),
+                    child: Text(
+                      p['label'] as String,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: _kTextPrimary,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }),
+        ],
+      ),
     );
   }
 }
@@ -509,217 +614,135 @@ class _UpNextPremiumCard extends StatelessWidget {
     required this.onStartFocus,
     required this.onOpen,
     required this.onDone,
-    required this.onBreakdown,
   });
 
   final Map<String, dynamic> task;
   final VoidCallback onStartFocus;
   final VoidCallback onOpen;
   final VoidCallback onDone;
-  final VoidCallback onBreakdown;
 
   @override
   Widget build(BuildContext context) {
-    final title = task['title']?.toString() ?? 'Untitled task';
-    final duration =
-        task['estimated_minutes']?.toString() ??
-        task['duration_minutes']?.toString() ??
-        '25';
-    final priority = task['priority']?.toString().toLowerCase() ?? 'medium';
-    final isHigh = priority == 'high' || priority == 'critical';
+    final title = task['title']?.toString() ?? 'Untitled Task';
+    final duration = task['estimated_minutes']?.toString() ?? '25';
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onOpen,
-        borderRadius: BorderRadius.circular(34),
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(1.4),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(34),
-            gradient: LinearGradient(
-              colors: [
-                const Color(0xFFFFC815).withValues(alpha: 0.28),
-                const Color(0xFF003B2B).withValues(alpha: 0.16),
-              ],
-            ),
-          ),
-          child: Container(
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.68),
-              borderRadius: BorderRadius.circular(33),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.9)),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF1A1F2C).withValues(alpha: 0.05),
-                  blurRadius: 40,
-                  offset: const Offset(0, 22),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 7,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFF2B8).withValues(alpha: 0.72),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: const Text(
-                        'UP NEXT',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 1.4,
-                          color: Color(0xFFFFC815),
-                        ),
-                      ),
-                    ),
-                    const Spacer(),
-                    _PriorityPill(
-                      label: priority,
-                      color: isHigh
-                          ? const Color(0xFFBA1A1A)
-                          : const Color(0xFF003B2B),
-                      background: isHigh
-                          ? const Color(0xFFFFDAD6)
-                          : const Color(0xFFB4E9E9),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                Text(
-                  title,
-                  softWrap: true,
-                  style: const TextStyle(
-                    fontFamily: 'Manrope',
-                    fontSize: 26,
-                    height: 1.22,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -0.4,
-                    color: Color(0xFF1B1C1A),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    _SoftMetaChip(
-                      icon: Icons.schedule_rounded,
-                      label: '$duration mins',
-                    ),
-                    const SizedBox(width: 10),
-                    const _SoftMetaChip(
-                      icon: Icons.bolt_rounded,
-                      label: 'Focus block',
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 24),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _PrimaryActionButton(
-                        icon: Icons.play_arrow_rounded,
-                        label: 'Start Focus',
-                        onTap: onStartFocus,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    _RoundActionButton(
-                      icon: Icons.done_rounded,
-                      tooltip: 'Mark done',
-                      onTap: onDone,
-                    ),
-                    const SizedBox(width: 10),
-                    _RoundActionButton(
-                      icon: Icons.account_tree_rounded,
-                      tooltip: 'Break down',
-                      onTap: onBreakdown,
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SoftMetaChip extends StatelessWidget {
-  const _SoftMetaChip({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: const Color(0xFFF4F4F0),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: const Color(0xFFE3E2DF)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 17, color: const Color(0xFFFFC815)),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w800,
-              color: Color(0xFF4B444D),
-            ),
+        color: _kCardBg,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0xFFBFDBFE)),
+        gradient: const LinearGradient(
+          colors: [Color(0xFFEFF6FF), Colors.white],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: _kPrimary.withValues(alpha: 0.08),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
-    );
-  }
-}
-
-class _RoundActionButton extends StatelessWidget {
-  const _RoundActionButton({
-    required this.icon,
-    required this.tooltip,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: Material(
-        color: Colors.white.withValues(alpha: 0.7),
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onTap,
-          child: Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: const Color(0xFFE3E2DF)),
-            ),
-            child: Icon(icon, size: 21, color: const Color(0xFFFFC815)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: _kPrimary,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.star_rounded, color: Colors.white, size: 12),
+                    SizedBox(width: 4),
+                    Text(
+                      'UP NEXT',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Spacer(),
+              IconButton(
+                onPressed: onOpen,
+                icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                color: _kTextSecondary,
+                tooltip: 'Task Details',
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+              ),
+            ],
           ),
-        ),
+          const SizedBox(height: 12),
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              color: _kTextPrimary,
+              height: 1.3,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              const Icon(Icons.timer_outlined, size: 14, color: _kTextSecondary),
+              const SizedBox(width: 4),
+              Text(
+                '$duration min estimated',
+                style: const TextStyle(fontSize: 12, color: _kTextSecondary),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: ElevatedButton.icon(
+                  onPressed: onStartFocus,
+                  icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                  label: const Text('Start Focus Session'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _kPrimary,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    textStyle: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              IconButton(
+                onPressed: onDone,
+                icon: const Icon(Icons.check_circle_outline_rounded, size: 24),
+                color: _kSuccess,
+                tooltip: 'Mark Done',
+                style: IconButton.styleFrom(
+                  backgroundColor: const Color(0xFFD1FAE5),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  padding: const EdgeInsets.all(10),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -735,6 +758,7 @@ class _AgendaColumn extends StatelessWidget {
     required this.onSnooze,
     required this.onStartFocus,
     required this.onCancel,
+    required this.onOpenDetail,
   });
 
   final List<Map<String, dynamic>> open;
@@ -745,850 +769,288 @@ class _AgendaColumn extends StatelessWidget {
   final ValueChanged<String> onSnooze;
   final ValueChanged<Map<String, dynamic>> onStartFocus;
   final ValueChanged<String> onCancel;
-
-  String _sectionFor(Map<String, dynamic> item) {
-    if (item['status']?.toString() == 'completed') return 'Completed';
-    final type = item['type']?.toString();
-    if (type == 'meeting' || type == 'calendar') return 'Meetings';
-    if (type == 'focus') return 'Focus';
-    final raw = item['start_time']?.toString() ?? item['due_at']?.toString();
-    final dt = raw == null ? null : DateTime.tryParse(raw)?.toLocal();
-    if (dt == null) return 'Unscheduled';
-    if (dt.hour < 12) return 'Morning';
-    if (dt.hour >= 17) return 'Evening';
-    return 'Work';
-  }
-
-  Map<String, List<Map<String, dynamic>>> _groupOpen() {
-    final grouped = <String, List<Map<String, dynamic>>>{
-      'Morning': [],
-      'Work': [],
-      'Meetings': [],
-      'Focus': [],
-      'Evening': [],
-      'Unscheduled': [],
-    };
-    for (final item in open) {
-      grouped[_sectionFor(item)]?.add(item);
-    }
-    grouped.removeWhere((_, items) => items.isEmpty);
-    return grouped;
-  }
+  final ValueChanged<Map<String, dynamic>> onOpenDetail;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _SectionHeader(title: 'Personal Agenda', count: open.length),
-        const SizedBox(height: 14),
-        if (open.isEmpty)
-          const _EmptyGlassMessage()
-        else
-          ..._groupOpen().entries.expand(
-            (entry) => [
-              _AgendaTimelineHeader(
-                title: entry.key,
-                count: entry.value.length,
+        if (open.isNotEmpty) ...[
+          const Padding(
+            padding: EdgeInsets.only(left: 4, bottom: 12),
+            child: Text(
+              'Agenda',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: _kTextPrimary,
               ),
-              const SizedBox(height: 10),
-              ...entry.value.map(
-                (item) => _AgendaItemTile(
-                  item: item,
-                  onComplete: () => onComplete(item['id'].toString()),
-                  onSnooze: () => onSnooze(item['id'].toString()),
-                  onStartFocus: () => onStartFocus(item),
-                  onCancel: () => onCancel(item['id'].toString()),
-                ),
-              ),
-              const SizedBox(height: 8),
-            ],
+            ),
           ),
+          ...open.map((item) {
+            final id = item['id']?.toString() ?? '';
+            return _AgendaItemCard(
+              item: item,
+              onComplete: () => onComplete(id),
+              onSnooze: () => onSnooze(id),
+              onStartFocus: () => onStartFocus(item),
+              onCancel: () => onCancel(id),
+              onTap: () => onOpenDetail(item),
+            );
+          }),
+        ],
+
         if (completed.isNotEmpty) ...[
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
           InkWell(
             onTap: onToggleCompleted,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(14),
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
               child: Row(
                 children: [
-                  const Expanded(
-                    child: Text(
-                      'Completed',
-                      style: TextStyle(
-                        fontFamily: 'Manrope',
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF1B1C1A),
-                      ),
-                    ),
-                  ),
-                  Text(
-                    '${completed.length}',
-                    style: const TextStyle(
-                      color: Color(0xFF1B1C1A),
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
                   Icon(
                     completedExpanded
-                        ? Icons.expand_less_rounded
-                        : Icons.expand_more_rounded,
-                    color: const Color(0xFF1B1C1A),
+                        ? Icons.keyboard_arrow_down_rounded
+                        : Icons.keyboard_arrow_right_rounded,
+                    color: _kTextSecondary,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Completed (${completed.length})',
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: _kTextSecondary,
+                    ),
                   ),
                 ],
               ),
             ),
           ),
           if (completedExpanded)
-            ...completed.map(
-              (item) => _AgendaItemTile(
+            ...completed.map((item) {
+              return _AgendaItemCard(
                 item: item,
-                completed: true,
+                isCompleted: true,
                 onComplete: () {},
                 onSnooze: () {},
                 onStartFocus: () {},
                 onCancel: () {},
-              ),
-            ),
+                onTap: () => onOpenDetail(item),
+              );
+            }),
         ],
       ],
     );
   }
 }
 
-class _AgendaItemTile extends StatelessWidget {
-  const _AgendaItemTile({
+class _AgendaItemCard extends StatelessWidget {
+  const _AgendaItemCard({
     required this.item,
+    this.isCompleted = false,
     required this.onComplete,
     required this.onSnooze,
     required this.onStartFocus,
     required this.onCancel,
-    this.completed = false,
+    required this.onTap,
   });
 
   final Map<String, dynamic> item;
+  final bool isCompleted;
   final VoidCallback onComplete;
   final VoidCallback onSnooze;
   final VoidCallback onStartFocus;
   final VoidCallback onCancel;
-  final bool completed;
-
-  String _timeLabel() {
-    final raw = item['start_time']?.toString() ?? item['due_at']?.toString();
-    if (raw == null || raw.isEmpty) return 'Flexible';
-    try {
-      final dt = DateTime.parse(raw).toLocal();
-      final hour = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
-      final minute = dt.minute.toString().padLeft(2, '0');
-      final period = dt.hour >= 12 ? 'PM' : 'AM';
-      return '$hour:$minute $period';
-    } catch (_) {
-      return raw;
-    }
-  }
-
-  String _typeLabel() {
-    final raw = item['type']?.toString() ?? 'task';
-    return raw
-        .split('_')
-        .map(
-          (part) => part.isEmpty
-              ? part
-              : '${part[0].toUpperCase()}${part.substring(1)}',
-        )
-        .join(' ');
-  }
-
-  IconData _icon() {
-    switch (item['type']?.toString()) {
-      case 'reminder':
-        return Icons.notifications_active_rounded;
-      case 'meeting':
-      case 'calendar':
-        return Icons.groups_rounded;
-      case 'commitment':
-        return Icons.handshake_rounded;
-      case 'habit':
-        return Icons.repeat_rounded;
-      case 'reflection':
-        return Icons.auto_stories_rounded;
-      case 'focus':
-        return Icons.center_focus_strong_rounded;
-      default:
-        return Icons.check_circle_outline_rounded;
-    }
-  }
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final title = item['title']?.toString() ?? 'Untitled';
-    final source = item['source']?.toString() ?? 'conversation';
-    final priority = item['priority']?.toString();
-    final tile = Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(18),
+    final title = item['title']?.toString() ?? item['summary']?.toString() ?? 'Task';
+    final timeStr = item['time']?.toString() ?? item['due_label']?.toString() ?? '';
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: completed ? 0.34 : 0.62),
-        borderRadius: BorderRadius.circular(26),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.88)),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF1A1F2C).withValues(alpha: 0.03),
-            blurRadius: 22,
-            offset: const Offset(0, 12),
-          ),
-        ],
+        color: _kCardBg,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: _kBorderColor),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              color: const Color(0xFF003B2B).withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Icon(_icon(), color: const Color(0xFF003B2B), size: 22),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(18),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
               children: [
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    _SoftMetaChip(
-                      icon: Icons.schedule_rounded,
-                      label: _timeLabel(),
-                    ),
-                    _SoftMetaChip(
-                      icon: Icons.category_rounded,
-                      label: _typeLabel(),
-                    ),
-                    if (priority != null)
-                      _SoftMetaChip(icon: Icons.flag_rounded, label: priority),
-                  ],
+                // Completion Checkbox
+                IconButton(
+                  onPressed: onComplete,
+                  icon: Icon(
+                    isCompleted
+                        ? Icons.check_circle_rounded
+                        : Icons.radio_button_unchecked_rounded,
+                    color: isCompleted ? _kSuccess : _kTextSecondary,
+                    size: 22,
+                  ),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                 ),
-                const SizedBox(height: 12),
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontFamily: 'Manrope',
-                    fontSize: 17,
-                    height: 1.3,
-                    fontWeight: FontWeight.w800,
-                    decoration: completed ? TextDecoration.lineThrough : null,
-                    color: const Color(0xFF1B1C1A),
+                const SizedBox(width: 10),
+
+                // Task Information Title & Meta
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: isCompleted ? _kTextSecondary : _kTextPrimary,
+                          decoration: isCompleted ? TextDecoration.lineThrough : null,
+                        ),
+                      ),
+                      if (timeStr.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          timeStr,
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            color: _kTextSecondary,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
-                const SizedBox(height: 5),
-                Text(
-                  'Source: $source',
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    color: Color(0xFF4B444D),
+
+                if (!isCompleted) ...[
+                  IconButton(
+                    onPressed: onStartFocus,
+                    icon: const Icon(Icons.play_circle_outline_rounded, size: 20),
+                    color: _kPrimary,
+                    tooltip: 'Focus',
+                    constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                   ),
-                ),
+                  PopupMenuButton<String>(
+                    icon: const Icon(Icons.more_vert_rounded, size: 18, color: _kTextSecondary),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    onSelected: (val) {
+                      if (val == 'snooze') onSnooze();
+                      if (val == 'cancel') onCancel();
+                    },
+                    itemBuilder: (ctx) => [
+                      const PopupMenuItem(
+                        value: 'snooze',
+                        child: Row(
+                          children: [
+                            Icon(Icons.snooze_rounded, size: 16, color: _kTextSecondary),
+                            SizedBox(width: 8),
+                            Text('Snooze'),
+                          ],
+                        ),
+                      ),
+                      const PopupMenuItem(
+                        value: 'cancel',
+                        child: Row(
+                          children: [
+                            Icon(Icons.close_rounded, size: 16, color: _kDanger),
+                            SizedBox(width: 8),
+                            Text('Cancel', style: TextStyle(color: _kDanger)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
-          if (!completed) ...[
-            const SizedBox(width: 10),
-            _AgendaMoreActions(
-              onComplete: onComplete,
-              onSnooze: onSnooze,
-              onStartFocus: onStartFocus,
-              onCancel: onCancel,
-            ),
-          ],
-        ],
+        ),
       ),
-    );
-
-    if (completed) return tile;
-
-    return Dismissible(
-      key: ValueKey('today-item-${item['id']}-${item['status']}'),
-      confirmDismiss: (direction) async {
-        if (direction == DismissDirection.startToEnd) {
-          onComplete();
-        } else if (direction == DismissDirection.endToStart) {
-          onSnooze();
-        }
-        return false;
-      },
-      background: const _SwipeActionBackground(
-        icon: Icons.done_rounded,
-        label: 'Complete',
-        alignment: Alignment.centerLeft,
-      ),
-      secondaryBackground: const _SwipeActionBackground(
-        icon: Icons.snooze_rounded,
-        label: 'Snooze',
-        alignment: Alignment.centerRight,
-      ),
-      child: tile,
     );
   }
 }
 
-class _AgendaMoreActions extends StatelessWidget {
-  const _AgendaMoreActions({
-    required this.onComplete,
-    required this.onSnooze,
-    required this.onStartFocus,
-    required this.onCancel,
-  });
-
-  final VoidCallback onComplete;
-  final VoidCallback onSnooze;
-  final VoidCallback onStartFocus;
-  final VoidCallback onCancel;
-
-  @override
-  Widget build(BuildContext context) {
-    return PopupMenuButton<String>(
-      tooltip: 'More agenda actions',
-      color: const Color(0xFFFAF9F5),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      icon: const Icon(Icons.more_horiz_rounded, color: Color(0xFFFFC815)),
-      onSelected: (value) {
-        switch (value) {
-          case 'complete':
-            onComplete();
-          case 'snooze':
-            onSnooze();
-          case 'focus':
-            onStartFocus();
-          case 'cancel':
-            onCancel();
-        }
-      },
-      itemBuilder: (context) => const [
-        PopupMenuItem(value: 'complete', child: Text('Complete')),
-        PopupMenuItem(value: 'snooze', child: Text('Snooze')),
-        PopupMenuItem(value: 'focus', child: Text('Start focus')),
-        PopupMenuItem(value: 'cancel', child: Text('Cancel')),
-      ],
-    );
-  }
-}
-
-class _SwipeActionBackground extends StatelessWidget {
-  const _SwipeActionBackground({
+class _TaskSection extends StatelessWidget {
+  const _TaskSection({
+    required this.title,
     required this.icon,
-    required this.label,
-    required this.alignment,
+    required this.iconColor,
+    required this.tasks,
+    this.isCompleted = false,
+    required this.onOpenDetail,
+    required this.onComplete,
   });
-
-  final IconData icon;
-  final String label;
-  final Alignment alignment;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.symmetric(horizontal: 22),
-      alignment: alignment,
-      decoration: BoxDecoration(
-        color: const Color(0xFF003B2B).withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(26),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: const Color(0xFF003B2B)),
-          const SizedBox(width: 8),
-          Text(
-            label,
-            style: const TextStyle(
-              color: Color(0xFF003B2B),
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AgendaTimelineHeader extends StatelessWidget {
-  const _AgendaTimelineHeader({required this.title, required this.count});
 
   final String title;
-  final int count;
-
-  IconData _icon() {
-    switch (title) {
-      case 'Morning':
-        return Icons.wb_twilight_rounded;
-      case 'Work':
-        return Icons.business_center_rounded;
-      case 'Meetings':
-        return Icons.groups_rounded;
-      case 'Focus':
-        return Icons.center_focus_strong_rounded;
-      case 'Evening':
-        return Icons.nights_stay_rounded;
-      default:
-        return Icons.view_agenda_rounded;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Container(
-          width: 34,
-          height: 34,
-          decoration: BoxDecoration(
-            color: const Color(0xFFFFC815).withValues(alpha: 0.11),
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Icon(_icon(), size: 18, color: const Color(0xFFFFC815)),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(
-            title,
-            style: const TextStyle(
-              fontFamily: 'Manrope',
-              fontSize: 18,
-              fontWeight: FontWeight.w900,
-              color: Color(0xFF1B1C1A),
-            ),
-          ),
-        ),
-        Text(
-          '$count',
-          style: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w900,
-            color: Color(0xFF003B2B),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _TasksColumn extends StatelessWidget {
-  const _TasksColumn({
-    required this.now,
-    required this.upcoming,
-    required this.completed,
-    required this.completedExpanded,
-    required this.onToggleCompleted,
-    required this.onOpenTask,
-    required this.onComplete,
-  });
-
-  final List<Map<String, dynamic>> now;
-  final List<Map<String, dynamic>> upcoming;
-  final List<Map<String, dynamic>> completed;
-  final bool completedExpanded;
-  final VoidCallback onToggleCompleted;
-  final ValueChanged<Map<String, dynamic>> onOpenTask;
+  final IconData icon;
+  final Color iconColor;
+  final List<Map<String, dynamic>> tasks;
+  final bool isCompleted;
+  final ValueChanged<Map<String, dynamic>> onOpenDetail;
   final ValueChanged<int> onComplete;
 
   @override
   Widget build(BuildContext context) {
-    final tasks = [...now, ...upcoming];
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _SectionHeader(title: 'Upcoming', count: tasks.length),
-        const SizedBox(height: 14),
-        if (tasks.isEmpty)
-          const _EmptyGlassMessage()
-        else
-          ...tasks.map(
-            (task) => _PremiumTaskTile(
-              task: task,
-              onOpen: () => onOpenTask(task),
-              onComplete: () => onComplete(task['id'] as int),
-            ),
-          ),
-        if (completed.isNotEmpty) ...[
-          const SizedBox(height: 24),
-          InkWell(
-            onTap: onToggleCompleted,
-            borderRadius: BorderRadius.circular(20),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Row(
-                children: [
-                  const Expanded(
-                    child: Text(
-                      'Completed',
-                      style: TextStyle(
-                        fontFamily: 'Manrope',
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF1B1C1A),
-                      ),
-                    ),
-                  ),
-                  Text(
-                    '${completed.length}',
-                    style: const TextStyle(
-                      color: Color(0xFF1B1C1A),
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Icon(
-                    completedExpanded
-                        ? Icons.expand_less_rounded
-                        : Icons.expand_more_rounded,
-                    color: const Color(0xFF1B1C1A),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          if (completedExpanded)
-            ...completed.map(
-              (task) => _PremiumTaskTile(
-                task: task,
-                completed: true,
-                onOpen: () => onOpenTask(task),
-                onComplete: () {},
-              ),
-            ),
-        ],
-      ],
-    );
-  }
-}
-
-class _PremiumTaskTile extends StatelessWidget {
-  const _PremiumTaskTile({
-    required this.task,
-    required this.onComplete,
-    required this.onOpen,
-    this.completed = false,
-  });
-
-  final Map<String, dynamic> task;
-  final VoidCallback onComplete;
-  final VoidCallback onOpen;
-  final bool completed;
-
-  @override
-  Widget build(BuildContext context) {
-    final title = task['title']?.toString() ?? 'Untitled task';
-    final due =
-        task['due_label']?.toString() ??
-        task['scheduled_for']?.toString() ??
-        'Flexible';
-    final priority = task['priority']?.toString().toLowerCase() ?? 'medium';
-
-    final isHigh = priority == 'high' || priority == 'critical';
-
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onOpen,
-        borderRadius: BorderRadius.circular(24),
-        child: Container(
-          margin: const EdgeInsets.only(bottom: 12),
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: completed ? 0.34 : 0.56),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.9)),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF1A1F2C).withValues(alpha: 0.025),
-                blurRadius: 18,
-                offset: const Offset(0, 10),
-              ),
-            ],
-          ),
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 10),
           child: Row(
             children: [
-              InkWell(
-                onTap: completed ? null : onComplete,
-                borderRadius: BorderRadius.circular(999),
-                child: Container(
-                  width: 26,
-                  height: 26,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: completed
-                        ? const Color(0xFFFFC815)
-                        : Colors.transparent,
-                    border: Border.all(
-                      color: completed
-                          ? const Color(0xFFFFC815)
-                          : const Color(0xFFFFC815).withValues(alpha: 0.28),
-                      width: 2,
-                    ),
+              Icon(icon, size: 18, color: iconColor),
+              const SizedBox(width: 8),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: _kTextPrimary,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: iconColor.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  '${tasks.length}',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: iconColor,
                   ),
-                  child: completed
-                      ? const Icon(
-                          Icons.check_rounded,
-                          size: 16,
-                          color: Colors.white,
-                        )
-                      : null,
                 ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        fontSize: 16.5,
-                        height: 1.3,
-                        fontWeight: FontWeight.w700,
-                        decoration: completed
-                            ? TextDecoration.lineThrough
-                            : null,
-                        color: completed
-                            ? const Color(0xFF1B1C1A)
-                            : const Color(0xFF1B1C1A),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      due,
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        color: Color(0xFF1B1C1A),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              _PriorityPill(
-                label: priority,
-                color: isHigh
-                    ? const Color(0xFFBA1A1A)
-                    : const Color(0xFF003B2B),
-                background: isHigh
-                    ? const Color(0xFFFFDAD6)
-                    : const Color(0xFFB4E9E9),
               ),
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _FocusLanesPanel extends StatelessWidget {
-  const _FocusLanesPanel({required this.tasks});
-
-  final List<Map<String, dynamic>> tasks;
-
-  int _count(String priority) {
-    return tasks
-        .where(
-          (task) =>
-              task['priority']?.toString().toLowerCase() ==
-              priority.toLowerCase(),
-        )
-        .length;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final critical = _count('high') + _count('critical');
-    final growth = _count('medium');
-    final maintenance = _count('low');
-    final total = tasks.length;
-    final focusTitle = total == 0
-        ? 'No focus lanes yet'
-        : 'Today’s focus signal';
-    final focusBody = total == 0
-        ? 'When AiPal helps you plan a task, reminder, commitment, or focus block, it will appear here without dummy agenda items.'
-        : 'You have $total active agenda ${total == 1 ? 'item' : 'items'} across your lanes. Start with the highest-priority item, then come back for a lighter next step.';
-
-    return _GlassPanel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Focus Lanes',
-            style: TextStyle(
-              fontFamily: 'Manrope',
-              fontSize: 24,
-              fontWeight: FontWeight.w800,
-              color: Color(0xFF1B1C1A),
-            ),
-          ),
-          const SizedBox(height: 24),
-          _LaneBar(
-            label: 'Critical',
-            count: critical,
-            color: const Color(0xFFBA1A1A),
-            progress: critical == 0 ? 0.08 : 0.75,
-            caption: 'Priority tasks',
-          ),
-          const SizedBox(height: 22),
-          _LaneBar(
-            label: 'Growth',
-            count: growth,
-            color: const Color(0xFFFFC815),
-            progress: growth == 0 ? 0.08 : 0.45,
-            caption: 'Deep work & progress',
-          ),
-          const SizedBox(height: 22),
-          _LaneBar(
-            label: 'Maintenance',
-            count: maintenance,
-            color: const Color(0xFF003B2B),
-            progress: maintenance == 0 ? 0.08 : 0.55,
-            caption: 'Admin & housekeeping',
-          ),
-          const SizedBox(height: 34),
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFF2B8).withValues(alpha: 0.38),
-              borderRadius: BorderRadius.circular(24),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(
-                  Icons.lightbulb_outline_rounded,
-                  color: Color(0xFFFFC815),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  focusTitle,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFFFFC815),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  focusBody,
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    height: 1.45,
-                    color: Color(0xFF1B1C1A),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _GlassPanel extends StatelessWidget {
-  const _GlassPanel({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(32),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.75)),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF1A1F2C).withValues(alpha: 0.035),
-            blurRadius: 48,
-            offset: const Offset(0, 24),
-          ),
-        ],
-      ),
-      child: child,
-    );
-  }
-}
-
-class _TodayBackground extends StatelessWidget {
-  const _TodayBackground();
-
-  @override
-  Widget build(BuildContext context) {
-    final hour = DateTime.now().hour;
-    final isEvening = hour >= 17 || hour < 5;
-    final isMorning = hour >= 5 && hour < 12;
-    final primary = isMorning
-        ? const Color(0xFF003B2B)
-        : isEvening
-        ? const Color(0xFFFFC815)
-        : const Color(0xFF4F6F8F);
-    final secondary = isEvening
-        ? const Color(0xFF003B2B)
-        : const Color(0xFFFFC815);
-    return Stack(
-      children: [
-        Container(color: const Color(0xFFFAF9F5)),
-        Positioned(
-          top: -180,
-          right: -160,
-          child: _BlurBlob(color: primary.withValues(alpha: 0.08)),
-        ),
-        Positioned(
-          bottom: -200,
-          left: -150,
-          child: _BlurBlob(color: secondary.withValues(alpha: 0.08)),
-        ),
+        ...tasks.map((task) {
+          final id = task['id'] as int?;
+          return _AgendaItemCard(
+            item: task,
+            isCompleted: isCompleted,
+            onComplete: () {
+              if (id != null) onComplete(id);
+            },
+            onSnooze: () {},
+            onStartFocus: () {},
+            onCancel: () {},
+            onTap: () => onOpenDetail(task),
+          );
+        }),
       ],
-    );
-  }
-}
-
-class _PremiumBottomSheetShell extends StatelessWidget {
-  const _PremiumBottomSheetShell({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.only(
-          left: 16,
-          right: 16,
-          bottom: MediaQuery.of(context).viewInsets.bottom + 16,
-        ),
-        child: Container(
-          constraints: const BoxConstraints(maxWidth: 560),
-          padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
-          decoration: BoxDecoration(
-            color: const Color(0xFFFAF9F5),
-            borderRadius: BorderRadius.circular(36),
-            border: Border.all(color: const Color(0xFFE6E1D6)),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF1A1F2C).withValues(alpha: 0.12),
-                blurRadius: 46,
-                offset: const Offset(0, 24),
-              ),
-            ],
-          ),
-          child: SafeArea(top: false, child: child),
-        ),
-      ),
     );
   }
 }
@@ -1604,140 +1066,109 @@ class _PremiumTaskSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _PremiumBottomSheetShell(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const _SheetHandle(),
-          const SizedBox(height: 20),
-          const _SheetIcon(icon: Icons.add_task_rounded),
-          const SizedBox(height: 16),
-          const Text(
-            'Add New Task',
-            style: TextStyle(
-              fontFamily: 'Manrope',
-              fontSize: 28,
-              fontWeight: FontWeight.w800,
-              color: Color(0xFF1B1C1A),
-            ),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Write what needs to be done. Keep it simple and clear.',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 14,
-              height: 1.5,
-              color: Color(0xFF1B1C1A),
-            ),
-          ),
-          const SizedBox(height: 26),
-          _PremiumInput(
-            controller: titleController,
-            hint: 'Task title',
-            icon: Icons.task_alt_rounded,
-            autofocus: true,
-          ),
-          const SizedBox(height: 14),
-          _PremiumInput(
-            controller: noteController,
-            hint: 'Extra note, deadline, or context',
-            icon: Icons.notes_rounded,
-            maxLines: 3,
-          ),
-          const SizedBox(height: 24),
-          _PremiumSheetButton(
-            label: 'Create Task',
-            icon: Icons.arrow_forward_rounded,
-            onTap: () {
-              Navigator.pop(context, <String, String>{
-                'title': titleController.text.trim(),
-                'notes': noteController.text.trim(),
-              });
-            },
-          ),
-        ],
+    return Padding(
+      padding: EdgeInsets.only(
+        left: 16,
+        right: 16,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 16,
       ),
-    );
-  }
-}
-
-class _SuggestPlanSheet extends StatelessWidget {
-  const _SuggestPlanSheet();
-
-  @override
-  Widget build(BuildContext context) {
-    return _PremiumBottomSheetShell(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const _SheetHandle(),
-          const SizedBox(height: 20),
-          const _SuggestSheetIcon(),
-          const SizedBox(height: 16),
-          const Text(
-            'Suggest My Day',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'Manrope',
-              fontSize: 28,
-              height: 1.15,
-              fontWeight: FontWeight.w800,
-              color: Color(0xFF1B1C1A),
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(28),
+          boxShadow: const [
+            BoxShadow(
+              color: Colors.black12,
+              blurRadius: 30,
+              offset: Offset(0, 10),
             ),
+          ],
+        ),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: _kBorderColor,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'New Task',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: _kTextPrimary,
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: titleController,
+                autofocus: true,
+                style: const TextStyle(fontSize: 15, color: _kTextPrimary),
+                decoration: InputDecoration(
+                  hintText: 'What needs to be done?',
+                  prefixIcon: const Icon(Icons.task_alt_rounded, color: _kPrimary),
+                  filled: true,
+                  fillColor: _kBgColor,
+                  contentPadding: const EdgeInsets.all(16),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: noteController,
+                maxLines: 3,
+                style: const TextStyle(fontSize: 14, color: _kTextPrimary),
+                decoration: InputDecoration(
+                  hintText: 'Add details or notes (optional)',
+                  prefixIcon: const Icon(Icons.notes_rounded, color: _kTextSecondary),
+                  filled: true,
+                  fillColor: _kBgColor,
+                  contentPadding: const EdgeInsets.all(16),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: ElevatedButton(
+                  onPressed: () {
+                    Navigator.pop(context, {
+                      'title': titleController.text,
+                      'notes': noteController.text,
+                    });
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _kPrimary,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  child: const Text(
+                    'Save Task',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
-          const Text(
-            'Pick the starting shape for today and AiPal will build around it.',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 14,
-              height: 1.55,
-              fontWeight: FontWeight.w500,
-              color: Color(0xFF4B444D),
-            ),
-          ),
-          const SizedBox(height: 20),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.72),
-              borderRadius: BorderRadius.circular(28),
-              border: Border.all(color: const Color(0xFFE6E1D6)),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF1A1F2C).withValues(alpha: 0.03),
-                  blurRadius: 26,
-                  offset: const Offset(0, 12),
-                ),
-              ],
-            ),
-            child: const Column(
-              children: [
-                _SuggestOption(
-                  title: 'Work Day',
-                  subtitle: 'Meetings, follow-ups, admin, and practical tasks.',
-                  icon: Icons.work_outline_rounded,
-                  value: 'work',
-                ),
-                _SuggestOption(
-                  title: 'Deep Work',
-                  subtitle:
-                      'Focused blocks for building, writing, coding, or planning.',
-                  icon: Icons.psychology_rounded,
-                  value: 'deep_work',
-                ),
-                _SuggestOption(
-                  title: 'Balanced Day',
-                  subtitle: 'Tasks, breaks, wellness, and a calmer pace.',
-                  icon: Icons.spa_rounded,
-                  value: 'wellness',
-                ),
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -1756,731 +1187,221 @@ class _PremiumReviewSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _PremiumBottomSheetShell(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const _SheetHandle(),
-          const SizedBox(height: 20),
-          const _ReviewSheetIcon(),
-          const SizedBox(height: 16),
-          const Text(
-            'Review Progress',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'Manrope',
-              fontSize: 28,
-              height: 1.15,
-              fontWeight: FontWeight.w800,
-              color: Color(0xFF1B1C1A),
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: _kBorderColor,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            openTasks.isEmpty
-                ? 'You are clear for now. No open tasks need review.'
-                : '${openTasks.length} open task${openTasks.length == 1 ? '' : 's'} still need attention.',
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 14,
-              height: 1.55,
-              fontWeight: FontWeight.w500,
-              color: Color(0xFF1B1C1A),
-            ),
-          ),
-          const SizedBox(height: 22),
-          if (openTasks.isNotEmpty)
-            ...openTasks
-                .take(4)
-                .map(
-                  (task) => _ReviewTaskCard(
-                    title: task['title']?.toString() ?? 'Untitled task',
+            const SizedBox(height: 20),
+            const Row(
+              children: [
+                Icon(Icons.wb_twilight_rounded, color: Color(0xFF7C3AED), size: 24),
+                SizedBox(width: 10),
+                Text(
+                  'Evening Recap & Review',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: _kTextPrimary,
                   ),
                 ),
-          const SizedBox(height: 20),
-          _PremiumSheetButton(
-            label: 'Talk Through My Day',
-            icon: Icons.graphic_eq_rounded,
-            onTap: onGoLive,
-          ),
-          const SizedBox(height: 10),
-          OutlinedButton.icon(
-            onPressed: onDefer,
-            icon: const Icon(Icons.schedule_rounded),
-            label: const Text('Defer Open Tasks'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: const Color(0xFFFFC815),
-              side: const BorderSide(color: Color(0xFFE8DFAF)),
-              minimumSize: const Size.fromHeight(52),
-              shape: const StadiumBorder(),
-              textStyle: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
-              ),
+              ],
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _PremiumInput extends StatelessWidget {
-  const _PremiumInput({
-    required this.controller,
-    required this.hint,
-    required this.icon,
-    this.autofocus = false,
-    this.maxLines = 1,
-  });
-
-  final TextEditingController controller;
-  final String hint;
-  final IconData icon;
-  final bool autofocus;
-  final int maxLines;
-
-  @override
-  Widget build(BuildContext context) {
-    return TextField(
-      controller: controller,
-      autofocus: autofocus,
-      maxLines: maxLines,
-      style: const TextStyle(
-        fontSize: 15,
-        fontWeight: FontWeight.w600,
-        color: Color(0xFF1B1C1A),
-      ),
-      decoration: InputDecoration(
-        prefixIcon: Icon(icon, color: const Color(0xFFFFC815)),
-        hintText: hint,
-        hintStyle: const TextStyle(
-          color: Color(0xFF1B1C1A),
-          fontWeight: FontWeight.w500,
-        ),
-        filled: true,
-        fillColor: Colors.white.withValues(alpha: 0.72),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 20,
-          vertical: 18,
-        ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(maxLines > 1 ? 24 : 999),
-          borderSide: const BorderSide(color: Color(0xFFE8DFAF)),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(maxLines > 1 ? 24 : 999),
-          borderSide: const BorderSide(color: Color(0xFFE8DFAF)),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(maxLines > 1 ? 24 : 999),
-          borderSide: const BorderSide(color: Color(0xFFFFC815), width: 1.8),
-        ),
-      ),
-    );
-  }
-}
-
-class _SuggestOption extends StatelessWidget {
-  const _SuggestOption({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    required this.value,
-  });
-
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(24),
-      child: InkWell(
-        onTap: () => Navigator.pop(context, value),
-        borderRadius: BorderRadius.circular(24),
-        child: Container(
-          margin: const EdgeInsets.only(bottom: 10),
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: const Color(0xFFFCFBF8),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: const Color(0xFFE6E1D6)),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF1A1F2C).withValues(alpha: 0.03),
-                blurRadius: 16,
-                offset: const Offset(0, 8),
-              ),
-            ],
-          ),
-          child: Row(
-            children: [
-              _SmallOptionIcon(icon: icon),
-              const SizedBox(width: 13),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      softWrap: true,
-                      style: const TextStyle(
-                        fontSize: 15.5,
-                        height: 1.25,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF1B1C1A),
+            const SizedBox(height: 8),
+            Text(
+              openTasks.isEmpty
+                  ? 'Great job! You completed all tasks scheduled for today.'
+                  : 'You have ${openTasks.length} open items remaining today.',
+              style: const TextStyle(fontSize: 14, color: _kTextSecondary),
+            ),
+            const SizedBox(height: 24),
+            Row(
+              children: [
+                if (openTasks.isNotEmpty) ...[
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: onDefer,
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                      child: const Text('Defer Remaining'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                ],
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: onGoLive,
+                    icon: const Icon(Icons.mic_rounded, size: 18),
+                    label: const Text('Voice Reflection'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _kPrimary,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      subtitle,
-                      softWrap: true,
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        height: 1.5,
-                        fontWeight: FontWeight.w500,
-                        color: Color(0xFF4B444D),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              const Icon(
-                Icons.arrow_forward_rounded,
-                size: 18,
-                color: Color(0xFF575C6B),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ReviewTaskCard extends StatelessWidget {
-  const _ReviewTaskCard({required this.title});
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFBFAF7),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0xFFE6E1D6)),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF1A1F2C).withValues(alpha: 0.03),
-            blurRadius: 18,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          const Icon(
-            Icons.radio_button_unchecked_rounded,
-            size: 18,
-            color: Color(0xFFFFC815),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              title,
-              style: const TextStyle(
-                fontSize: 14,
-                height: 1.35,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF1B1C1A),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SheetHandle extends StatelessWidget {
-  const _SheetHandle();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 48,
-      height: 5,
-      decoration: BoxDecoration(
-        color: const Color(0xFFE8DFAF),
-        borderRadius: BorderRadius.circular(999),
-      ),
-    );
-  }
-}
-
-class _ReviewSheetIcon extends StatelessWidget {
-  const _ReviewSheetIcon();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 56,
-      height: 56,
-      decoration: BoxDecoration(
-        color: const Color(0xFFF6F2EA),
-        shape: BoxShape.circle,
-        border: Border.all(color: const Color(0xFFE6E1D6)),
-      ),
-      child: const Icon(
-        Icons.history_edu_rounded,
-        color: Color(0xFFFFC815),
-        size: 26,
-      ),
-    );
-  }
-}
-
-class _SheetIcon extends StatelessWidget {
-  const _SheetIcon({required this.icon});
-
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 56,
-      height: 56,
-      decoration: const BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: LinearGradient(
-          colors: [Color(0xFFFFC815), Color(0xFF003B2B)],
-        ),
-      ),
-      child: Icon(icon, color: Colors.white, size: 26),
-    );
-  }
-}
-
-class _SuggestSheetIcon extends StatelessWidget {
-  const _SuggestSheetIcon();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 56,
-      height: 56,
-      decoration: BoxDecoration(
-        color: const Color(0xFFF6F2EA),
-        shape: BoxShape.circle,
-        border: Border.all(color: const Color(0xFFE6E1D6)),
-      ),
-      child: const Icon(
-        Icons.auto_awesome_rounded,
-        color: Color(0xFFFFC815),
-        size: 26,
-      ),
-    );
-  }
-}
-
-class _SmallOptionIcon extends StatelessWidget {
-  const _SmallOptionIcon({required this.icon});
-
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 44,
-      height: 44,
-      decoration: BoxDecoration(
-        color: const Color(0xFFF8F7F3),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE6E1D6)),
-      ),
-      child: Icon(icon, color: const Color(0xFFFFC815), size: 22),
-    );
-  }
-}
-
-class _PremiumSheetButton extends StatelessWidget {
-  const _PremiumSheetButton({
-    required this.label,
-    required this.icon,
-    required this.onTap,
-  });
-
-  final String label;
-  final IconData icon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return FilledButton.icon(
-      onPressed: onTap,
-      icon: Icon(icon, size: 19),
-      label: Text(label, overflow: TextOverflow.ellipsis),
-      style: FilledButton.styleFrom(
-        backgroundColor: const Color(0xFFFFC815),
-        foregroundColor: Colors.white,
-        minimumSize: const Size.fromHeight(54),
-        shape: const StadiumBorder(),
-        textStyle: const TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 0.08,
-        ),
-      ),
-    );
-  }
-}
-
-class _BlurBlob extends StatelessWidget {
-  const _BlurBlob({required this.color});
-
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 520,
-      height: 520,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        boxShadow: [BoxShadow(color: color, blurRadius: 130, spreadRadius: 70)],
-      ),
-    );
-  }
-}
-
-class _MiniStat extends StatelessWidget {
-  const _MiniStat({
-    required this.value,
-    required this.label,
-    required this.icon,
-  });
-
-  final String value;
-  final String label;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 16, color: const Color(0xFFFFC815)),
-        const SizedBox(width: 6),
-        Text(
-          value,
-          style: const TextStyle(
-            color: Color(0xFFFFC815),
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-        const SizedBox(width: 5),
-        Text(
-          label,
-          style: const TextStyle(
-            color: Color(0xFF1B1C1A),
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _ChipButton extends StatelessWidget {
-  const _ChipButton({required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return OutlinedButton(
-      onPressed: onTap,
-      style: OutlinedButton.styleFrom(
-        foregroundColor: const Color(0xFF1B1C1A),
-        side: BorderSide(
-          color: const Color(0xFFE8DFAF).withValues(alpha: 0.62),
-        ),
-        backgroundColor: const Color(0xFFF8F7F3),
-        shape: const StadiumBorder(),
-        minimumSize: const Size(0, 48),
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-        textStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
-      ),
-      child: Text(label),
-    );
-  }
-}
-
-class _GradientChip extends StatelessWidget {
-  const _GradientChip({
-    required this.busy,
-    required this.label,
-    required this.onTap,
-  });
-
-  final bool busy;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFFFC815), Color(0xFFE8A838)],
-        ),
-        borderRadius: BorderRadius.circular(999),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFFFFC815).withValues(alpha: 0.18),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: TextButton.icon(
-        onPressed: busy ? null : onTap,
-        icon: busy
-            ? const SizedBox(
-                width: 15,
-                height: 15,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: Colors.white,
-                ),
-              )
-            : const Icon(Icons.auto_awesome_rounded, size: 17),
-        label: Text(label),
-        style: TextButton.styleFrom(
-          foregroundColor: Colors.white,
-          minimumSize: const Size(0, 48),
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          textStyle: const TextStyle(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.title, required this.count});
-
-  final String title;
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Text(
-          title,
-          style: const TextStyle(
-            fontFamily: 'Manrope',
-            fontSize: 24,
-            fontWeight: FontWeight.w800,
-            color: Color(0xFF1B1C1A),
-          ),
-        ),
-        const Spacer(),
-        Text(
-          '$count tasks',
-          style: const TextStyle(
-            color: Color(0xFF1B1C1A),
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _PriorityPill extends StatelessWidget {
-  const _PriorityPill({
-    required this.label,
-    required this.color,
-    required this.background,
-  });
-
-  final String label;
-  final Color color;
-  final Color background;
-
-  @override
-  Widget build(BuildContext context) {
-    final normalized = label.isEmpty
-        ? 'Medium'
-        : '${label[0].toUpperCase()}${label.substring(1)}';
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: background.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        normalized,
-        style: TextStyle(
-          fontSize: 10,
-          fontWeight: FontWeight.w900,
-          letterSpacing: 0.6,
-          color: color,
-        ),
-      ),
-    );
-  }
-}
-
-class _PrimaryActionButton extends StatelessWidget {
-  const _PrimaryActionButton({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return FilledButton.icon(
-      onPressed: onTap,
-      icon: Icon(icon),
-      label: Text(label),
-      style: FilledButton.styleFrom(
-        backgroundColor: const Color(0xFFFFC815),
-        foregroundColor: Colors.white,
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
-      ),
-    );
-  }
-}
-
-class _GlassButton extends StatelessWidget {
-  const _GlassButton({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return OutlinedButton.icon(
-      onPressed: onTap,
-      icon: Icon(icon, size: 18),
-      label: Text(label),
-      style: OutlinedButton.styleFrom(
-        foregroundColor: const Color(0xFFFFC815),
-        backgroundColor: Colors.white.withValues(alpha: 0.45),
-        side: BorderSide(color: Colors.white.withValues(alpha: 0.8)),
-        shape: const StadiumBorder(),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      ),
-    );
-  }
-}
-
-class _LaneBar extends StatelessWidget {
-  const _LaneBar({
-    required this.label,
-    required this.count,
-    required this.color,
-    required this.progress,
-    required this.caption,
-  });
-
-  final String label;
-  final int count;
-  final Color color;
-  final double progress;
-  final String caption;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Text(
-              label.toUpperCase(),
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 0.8,
-                color: color,
-              ),
-            ),
-            const Spacer(),
-            Text(
-              '$count',
-              style: const TextStyle(
-                color: Color(0xFF1B1C1A),
-                fontWeight: FontWeight.w700,
-              ),
+              ],
             ),
           ],
         ),
-        const SizedBox(height: 9),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(999),
-          child: LinearProgressIndicator(
-            value: progress.clamp(0, 1),
-            minHeight: 5,
-            backgroundColor: const Color(0xFFEFEFEA),
-            valueColor: AlwaysStoppedAnimation<Color>(color),
-          ),
-        ),
-        const SizedBox(height: 7),
-        Text(
-          caption,
-          style: const TextStyle(
-            fontSize: 12,
-            fontStyle: FontStyle.italic,
-            color: Color(0xFF1B1C1A),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }
 
-class _EmptyGlassMessage extends StatelessWidget {
-  const _EmptyGlassMessage();
+class _SuggestPlanSheet extends StatelessWidget {
+  const _SuggestPlanSheet();
 
   @override
   Widget build(BuildContext context) {
-    return const _GlassPanel(
-      child: Text(
-        'No upcoming tasks yet. Ask AiPal to suggest a plan for your day.',
-        style: TextStyle(
-          fontSize: 15,
-          height: 1.5,
-          fontWeight: FontWeight.w500,
-          color: Color(0xFF4B444D),
+    final templates = [
+      {'id': 'focus', 'title': 'Deep Work Sprint', 'desc': 'High priority deep focus blocks'},
+      {'id': 'meetings', 'title': 'Collaborative Day', 'desc': 'Structure around calls & admin'},
+      {'id': 'balanced', 'title': 'Balanced Pace', 'desc': 'Mix of focus, breaks, and routine'},
+    ];
+
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: _kBorderColor,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            const Text(
+              'Select AI Day Template',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                color: _kTextPrimary,
+              ),
+            ),
+            const SizedBox(height: 16),
+            ...templates.map((t) {
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: ListTile(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: const BorderSide(color: _kBorderColor),
+                  ),
+                  title: Text(
+                    t['title']!,
+                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                  ),
+                  subtitle: Text(
+                    t['desc']!,
+                    style: const TextStyle(fontSize: 12, color: _kTextSecondary),
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded, color: _kTextSecondary),
+                  onTap: () => Navigator.pop(context, t['id']),
+                ),
+              );
+            }),
+          ],
         ),
       ),
+    );
+  }
+}
+
+class _GlassPanel extends StatelessWidget {
+  const _GlassPanel({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: _kBorderColor),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x060F172A),
+            blurRadius: 16,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: child,
+    );
+  }
+}
+
+class _TodayBackground extends StatelessWidget {
+  const _TodayBackground();
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        Positioned(
+          top: -100,
+          right: -80,
+          child: Container(
+            width: 320,
+            height: 320,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: const Color(0xFFDBEAFE).withValues(alpha: 0.5),
+            ),
+          ),
+        ),
+        Positioned(
+          bottom: 100,
+          left: -80,
+          child: Container(
+            width: 280,
+            height: 280,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: const Color(0xFFEDE9FE).withValues(alpha: 0.4),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

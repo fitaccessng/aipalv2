@@ -29,6 +29,7 @@ class AppState extends ChangeNotifier {
   String? token;
   Map<String, dynamic>? profile;
   List<Map<String, dynamic>> tasks = [];
+  List<Map<String, dynamic>> notifications = [];
   Map<String, dynamic>? todayView;
   Map<String, dynamic>? eveningPayload;
   Map<String, dynamic>? pendingPlanDraft;
@@ -75,7 +76,16 @@ class AppState extends ChangeNotifier {
   String get _wakeName =>
       profile?['wake_name'] as String? ??
       profile?['display_name'] as String? ??
+      profile?['preferred_name'] as String? ??
+      profile?['first_name'] as String? ??
+      profile?['name'] as String? ??
       'friend';
+
+  String get wakeName => _wakeName.isNotEmpty ? _wakeName : 'Friend';
+
+  bool get hasUnreadNotifications => notifications.any(
+        (notification) => (notification['read'] as bool? ?? false) != true,
+      );
 
   Map<String, dynamic>? get nextOpenTask {
     final up = todayView?['up_next'] as Map<String, dynamic>?;
@@ -122,6 +132,7 @@ class AppState extends ChangeNotifier {
         try {
           profile = await api.getProfile();
           await _loadCheckinBanner();
+          await loadNotifications();
           await refreshTodayView();
           await refreshConversationSessions();
         } catch (e) {
@@ -140,6 +151,26 @@ class AppState extends ChangeNotifier {
       try {
         await syncWakeListener();
       } catch (_) {}
+    } finally {
+      notifyListeners();
+    }
+  }
+
+  Future<void> loadNotifications() async {
+    if (token == null) {
+      notifications = [];
+      notifyListeners();
+      return;
+    }
+
+    try {
+      final rows = await api.getNotifications();
+      notifications = rows
+          .whereType<Map>()
+          .map((row) => Map<String, dynamic>.from(row))
+          .toList();
+    } catch (_) {
+      notifications = [];
     } finally {
       notifyListeners();
     }

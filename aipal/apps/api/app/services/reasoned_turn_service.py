@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..conversation.reasoning import ReasoningToolCall
 from ..config import get_settings
+from ..llm_provider import active_provider_status
 from ..models import Conversation, Message, User
 from . import companion_response_service as response_service
 from . import conversation as conversation_service
@@ -100,7 +101,7 @@ def _context_items(memory: dict[str, Any]) -> list[dict[str, Any]]:
                         "life_area": item.get("life_area"),
                     }
                 )
-            if len(selected) >= 10:
+            if len(selected) >= 16:
                 return selected
     return selected
 
@@ -235,6 +236,18 @@ async def try_run_reasoned_turn(
                 "voice_profile": preferences.get("voice_profile") or "calm_female",
             }
         )
+    status = active_provider_status()
+    log.info(
+        "companion_intelligence_context provider=%s model=%s fallback_active=%s fallback_reason=%s context_sources=%s memory_items=%d query_results=%s candidate_count=%s",
+        status.provider,
+        status.model,
+        status.fallback_active,
+        status.fallback_reason,
+        sorted({str(item.get("source")) for item in context_items}),
+        len([item for item in context_items if item.get("source") in {"memory", "recent_discussion"}]),
+        merged.get("metrics", {}).get("result_count"),
+        merged.get("metrics", {}).get("candidate_count"),
+    )
 
     try:
         outcome = await reason_about_turn(
@@ -258,9 +271,12 @@ async def try_run_reasoned_turn(
     )
     outcome.metrics.validation_ms = validation.validation_ms
     log.info(
-        "reasoning_validated intent=%s tools=%s pending_resolution=%s errors=%d",
+        "reasoning_validated intent=%s required_context=%s tools=%s assumptions=%s confidence=%.2f pending_resolution=%s errors=%d",
         outcome.decision.primary_intent,
+        outcome.decision.required_context,
         [call.name for call in outcome.decision.tool_calls],
+        outcome.decision.assumptions,
+        outcome.decision.confidence,
         outcome.decision.pending_action_resolution.value,
         len(validation.errors),
     )
@@ -312,7 +328,14 @@ async def try_run_reasoned_turn(
             log.exception("reasoning_tool_failed tool=%s", call.name)
             validation.errors.append(f"{call.name} failed: {type(exc).__name__}")
             tool_results.append(
-                {"call_id": call.call_id, "tool": call.name, "status": "failed"}
+                {
+                    "call_id": call.call_id,
+                    "tool": call.name,
+                    "status": "failed",
+                    "error_type": type(exc).__name__,
+                    "tool_action": "failed",
+                    "tool_result": None,
+                }
             )
             if event_sink is not None:
                 await event_sink(
@@ -481,6 +504,14 @@ async def try_run_reasoned_turn(
             {"type": pending_call.name, "call_id": pending_call.call_id, "status": "awaiting_confirmation"}
         )
     outcome.metrics.total_ms = int((time.perf_counter() - turn_started) * 1_000)
+    log.info(
+        "companion_final_response status=completed intent=%s mode=%s tools=%s validation_errors=%d total_ms=%d",
+        outcome.decision.primary_intent,
+        outcome.decision.mode.value,
+        tool_actions,
+        len(validation.errors),
+        outcome.metrics.total_ms,
+    )
     result = {
         "reply": reply,
         "mode": outcome.decision.mode.value,

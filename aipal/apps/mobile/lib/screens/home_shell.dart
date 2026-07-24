@@ -9,6 +9,15 @@ import 'task_detail_screen.dart';
 import 'text_chat_screen.dart';
 import 'today_screen.dart';
 
+// Design Tokens & Color Palette
+const Color _kAppBg = Color(0xFFF8FAFC);
+const Color _kSurface = Colors.white;
+const Color _kPrimary = Color(0xFF2563EB);
+const Color _kTextPrimary = Color(0xFF0F172A);
+const Color _kTextSecondary = Color(0xFF64748B);
+const Color _kBorderColor = Color(0xFFE2E8F0);
+const Color _kDanger = Color(0xFFEF4444);
+
 class HomeShell extends StatelessWidget {
   const HomeShell({super.key});
 
@@ -75,7 +84,7 @@ class AiPalShellScaffold extends StatelessWidget {
         (int index) => context.read<AppState>().goToTab(index);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFAF9F5),
+      backgroundColor: _kAppBg,
       body: Row(
         children: [
           if (isDesktop && showDesktopSidebar)
@@ -124,16 +133,31 @@ class _DesktopSidebarState extends State<_DesktopSidebar> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete conversation?'),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        backgroundColor: Colors.white,
+        title: const Text(
+          'Delete conversation?',
+          style: TextStyle(
+            fontWeight: FontWeight.w700,
+            color: _kTextPrimary,
+          ),
+        ),
         content: const Text(
-          'This will remove the conversation thread from the sidebar.',
+          'This will remove the conversation thread from your sidebar.',
+          style: TextStyle(color: _kTextSecondary, fontSize: 14),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: const Text('Cancel', style: TextStyle(color: _kTextSecondary)),
           ),
           FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: _kDanger,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Delete'),
           ),
@@ -179,9 +203,9 @@ class _DesktopSidebarState extends State<_DesktopSidebar> {
   void _openTaskDetail(BuildContext context, Map<String, dynamic> task) {
     final taskId = task['id']?.toString();
     if (taskId == null || taskId.isEmpty) return;
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => TaskDetailScreen(taskId: taskId)));
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => TaskDetailScreen(taskId: taskId)),
+    );
   }
 
   @override
@@ -200,215 +224,278 @@ class _DesktopSidebarState extends State<_DesktopSidebar> {
                 []),
           ];
 
+    final userName = state.wakeName;
+
     return Container(
-      width: 256,
+      width: 270,
       height: double.infinity,
-      decoration: BoxDecoration(
-        color: const Color(0xFFFAF9F5).withValues(alpha: 0.72),
+      decoration: const BoxDecoration(
+        color: _kSurface,
         border: Border(
-          right: BorderSide(color: Colors.white.withValues(alpha: 0.7)),
+          right: BorderSide(color: _kBorderColor, width: 0.8),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF1A1F2C).withValues(alpha: 0.04),
-            blurRadius: 60,
-            offset: const Offset(30, 0),
-          ),
-        ],
       ),
       child: SafeArea(
         bottom: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 8),
-              const Text(
-                'AiPal',
-                style: TextStyle(
-                  fontFamily: 'Manrope',
-                  fontSize: 42,
-                  height: 1,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -1.4,
-                  color: Color(0xFFFFC815),
-                ),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Quiet Intelligence',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF575C6B),
-                ),
-              ),
-              const SizedBox(height: 28),
-
-              _SidebarItem(
-                index: 0,
-                currentIndex: index,
-                icon: Icons.graphic_eq_rounded,
-                label: 'Companion',
-                onTap: widget.onTabTap,
-              ),
-              const SizedBox(height: 12),
-              _SidebarItem(
-                index: 1,
-                currentIndex: index,
-                icon: Icons.calendar_today_rounded,
-                label: 'Today',
-                onTap: widget.onTabTap,
-              ),
-              const SizedBox(height: 12),
-              _SidebarItem(
-                index: 2,
-                currentIndex: index,
-                icon: Icons.notifications_none_rounded,
-                label: 'Notifications',
-                onTap: widget.onTabTap,
-              ),
-              const SizedBox(height: 12),
-              _SidebarItem(
-                index: 3,
-                currentIndex: index,
-                icon: Icons.settings_rounded,
-                label: 'Settings',
-                onTap: widget.onTabTap,
-              ),
-
-              const SizedBox(height: 18),
-              if (index == 0)
-                _SidebarAccordion(
-                  title: 'Companion threads',
-                  subtitle: 'Resume or remove a conversation',
-                  expanded: _companionOpen,
-                  onChanged: (v) => setState(() => _companionOpen = v),
-                  child: companionSessions.isEmpty
-                      ? const _SidebarEmptyHint(
-                          text: 'No saved conversations yet.',
-                        )
-                      : Column(
-                          children: companionSessions.map((session) {
-                            final sessionId =
-                                session['session_id']?.toString() ?? '';
-                            return _ThreadTile(
-                              title:
-                                  session['preview']?.toString().isNotEmpty ==
-                                      true
-                                  ? session['preview'].toString()
-                                  : 'Conversation',
-                              meta:
-                                  '${session['turn_count']?.toString() ?? '0'} turns',
-                              onOpen: () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) =>
-                                        TextChatScreen(sessionId: sessionId),
-                                  ),
-                                );
-                              },
-                              onDelete: () => _confirmDeleteConversation(
-                                context,
-                                state,
-                                sessionId,
+        child: Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Brand Header Logo
+                    Row(
+                      children: [
+                        Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(12),
+                            gradient: const LinearGradient(
+                              colors: [_kPrimary, Color(0xFF7C3AED)],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: _kPrimary.withValues(alpha: 0.25),
+                                blurRadius: 12,
+                                offset: const Offset(0, 4),
                               ),
-                            );
-                          }).toList(),
+                            ],
+                          ),
+                          child: const Center(
+                            child: Icon(
+                              Icons.auto_awesome_rounded,
+                              color: Colors.white,
+                              size: 20,
+                            ),
+                          ),
                         ),
-                ),
-              if (index == 1)
-                _SidebarAccordion(
-                  title: 'Today tasks',
-                  subtitle: 'Edit or delete open work',
-                  expanded: _todayOpen,
-                  onChanged: (v) => setState(() => _todayOpen = v),
-                  child: openTasks.isEmpty
-                      ? const _SidebarEmptyHint(
-                          text: 'No open tasks to edit right now.',
-                        )
-                      : Column(
-                          children: openTasks.take(8).map((task) {
-                            return _TaskTile(
-                              title:
-                                  task['title']?.toString() ?? 'Untitled task',
-                              meta:
-                                  task['due_label']?.toString() ??
-                                  task['status']?.toString() ??
-                                  'planned',
-                              onOpen: () => _openTaskDetail(context, task),
-                              onEdit: () => _editTask(context, state, task),
-                              onDelete: () async {
-                                final id = task['id'] as int?;
-                                if (id != null) {
-                                  final messenger = ScaffoldMessenger.of(
-                                    context,
+                        const SizedBox(width: 12),
+                        const Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'AiPal',
+                              style: TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.5,
+                                color: _kTextPrimary,
+                              ),
+                            ),
+                            Text(
+                              'Quiet Intelligence',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                                color: _kTextSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 28),
+
+                    // Primary Navigation Items
+                    _SidebarItem(
+                      index: 0,
+                      currentIndex: index,
+                      icon: Icons.forum_outlined,
+                      activeIcon: Icons.forum_rounded,
+                      label: 'Companion',
+                      onTap: widget.onTabTap,
+                    ),
+                    const SizedBox(height: 6),
+                    _SidebarItem(
+                      index: 1,
+                      currentIndex: index,
+                      icon: Icons.calendar_today_outlined,
+                      activeIcon: Icons.calendar_today_rounded,
+                      label: 'Today',
+                      onTap: widget.onTabTap,
+                    ),
+                    const SizedBox(height: 6),
+                    _SidebarItem(
+                      index: 2,
+                      currentIndex: index,
+                      icon: Icons.notifications_none_rounded,
+                      activeIcon: Icons.notifications_rounded,
+                      label: 'Notifications',
+                      onTap: widget.onTabTap,
+                    ),
+                    const SizedBox(height: 6),
+                    _SidebarItem(
+                      index: 3,
+                      currentIndex: index,
+                      icon: Icons.settings_outlined,
+                      activeIcon: Icons.settings_rounded,
+                      label: 'Settings',
+                      onTap: widget.onTabTap,
+                    ),
+
+                    const SizedBox(height: 24),
+                    const Divider(color: _kBorderColor, height: 1),
+                    const SizedBox(height: 18),
+
+                    // Contextual Threads & Tasks Accordions
+                    if (index == 0)
+                      _SidebarAccordion(
+                        title: 'Companion Threads',
+                        subtitle: 'Resume or manage conversations',
+                        expanded: _companionOpen,
+                        onChanged: (v) => setState(() => _companionOpen = v),
+                        child: companionSessions.isEmpty
+                            ? const _SidebarEmptyHint(
+                                text: 'No saved conversations yet.',
+                              )
+                            : Column(
+                                children: companionSessions.map((session) {
+                                  final sessionId =
+                                      session['session_id']?.toString() ?? '';
+                                  return _ThreadTile(
+                                    title: session['preview']
+                                                ?.toString()
+                                                .isNotEmpty ==
+                                            true
+                                        ? session['preview'].toString()
+                                        : 'Conversation',
+                                    meta:
+                                        '${session['turn_count']?.toString() ?? '0'} turns',
+                                    onOpen: () {
+                                      Navigator.of(context).push(
+                                        MaterialPageRoute(
+                                          builder: (_) => TextChatScreen(
+                                            sessionId: sessionId,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                    onDelete: () => _confirmDeleteConversation(
+                                      context,
+                                      state,
+                                      sessionId,
+                                    ),
                                   );
-                                  await state.deleteTask(id);
-                                  if (mounted) {
-                                    messenger.showSnackBar(
-                                      const SnackBar(
-                                        content: Text('Task deleted'),
-                                      ),
-                                    );
-                                  }
-                                }
-                              },
-                            );
-                          }).toList(),
-                        ),
+                                }).toList(),
+                              ),
+                      ),
+                    if (index == 1)
+                      _SidebarAccordion(
+                        title: 'Today Tasks',
+                        subtitle: 'Edit or review scheduled work',
+                        expanded: _todayOpen,
+                        onChanged: (v) => setState(() => _todayOpen = v),
+                        child: openTasks.isEmpty
+                            ? const _SidebarEmptyHint(
+                                text: 'No open tasks for today.',
+                              )
+                            : Column(
+                                children: openTasks.take(8).map((task) {
+                                  return _TaskTile(
+                                    title: task['title']?.toString() ??
+                                        'Untitled task',
+                                    meta: task['due_label']?.toString() ??
+                                        task['status']?.toString() ??
+                                        'planned',
+                                    onOpen: () => _openTaskDetail(context, task),
+                                    onEdit: () => _editTask(context, state, task),
+                                    onDelete: () async {
+                                      final id = task['id'] as int?;
+                                      if (id != null) {
+                                        final messenger =
+                                            ScaffoldMessenger.of(context);
+                                        await state.deleteTask(id);
+                                        if (mounted) {
+                                          messenger.showSnackBar(
+                                            const SnackBar(
+                                              content: Text('Task deleted'),
+                                              behavior:
+                                                  SnackBarBehavior.floating,
+                                            ),
+                                          );
+                                        }
+                                      }
+                                    },
+                                  );
+                                }).toList(),
+                              ),
+                      ),
+                  ],
                 ),
+              ),
+            ),
 
-              const SizedBox(height: 20),
-
-              Container(
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.45),
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.7),
-                  ),
+                  color: _kAppBg,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: _kBorderColor),
                 ),
                 child: Row(
                   children: [
                     Container(
-                      width: 42,
-                      height: 42,
-                      decoration: const BoxDecoration(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        gradient: LinearGradient(
-                          colors: [Color(0xFFFFC815), Color(0xFF003B2B)],
+                        color: _kPrimary.withValues(alpha: 0.1),
+                        border: Border.all(
+                          color: _kPrimary.withValues(alpha: 0.2),
                         ),
                       ),
-                      child: const Icon(
-                        Icons.person_rounded,
-                        color: Colors.white,
+                      child: const Center(
+                        child: Icon(
+                          Icons.person_rounded,
+                          color: _kPrimary,
+                          size: 20,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 12),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Kelvin',
-                            style: TextStyle(
+                            userName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
                               fontSize: 14,
-                              fontWeight: FontWeight.w800,
-                              color: Color(0xFF1B1C1A),
+                              fontWeight: FontWeight.w700,
+                              color: _kTextPrimary,
                             ),
                           ),
-                          SizedBox(height: 2),
-                          Text(
-                            'Premium Plan',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.8,
-                              color: Color(0xFF575C6B),
-                            ),
+                          const SizedBox(height: 2),
+                          Row(
+                            children: [
+                              Container(
+                                width: 6,
+                                height: 6,
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFF10B981),
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              const Text(
+                                'Pro Plan',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w500,
+                                  color: _kTextSecondary,
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
@@ -416,8 +503,8 @@ class _DesktopSidebarState extends State<_DesktopSidebar> {
                   ],
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -429,6 +516,7 @@ class _SidebarItem extends StatelessWidget {
     required this.index,
     required this.currentIndex,
     required this.icon,
+    required this.activeIcon,
     required this.label,
     required this.onTap,
   });
@@ -436,6 +524,7 @@ class _SidebarItem extends StatelessWidget {
   final int index;
   final int currentIndex;
   final IconData icon;
+  final IconData activeIcon;
   final String label;
   final ValueChanged<int> onTap;
 
@@ -443,36 +532,50 @@ class _SidebarItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final active = index == currentIndex;
 
-    return Material(
-      color: active
-          ? const Color(0xFFFFF2B8).withValues(alpha: 0.55)
-          : Colors.transparent,
-      borderRadius: BorderRadius.circular(24),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(24),
-        onTap: () => onTap(index),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-          child: Row(
-            children: [
-              Icon(
-                icon,
-                color: active
-                    ? const Color(0xFFFFC815)
-                    : const Color(0xFF575C6B),
-              ),
-              const SizedBox(width: 14),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: active ? FontWeight.w800 : FontWeight.w600,
-                  color: active
-                      ? const Color(0xFFFFC815)
-                      : const Color(0xFF575C6B),
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOutCubic,
+      decoration: BoxDecoration(
+        color: active ? _kPrimary.withValues(alpha: 0.08) : Colors.transparent,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => onTap(index),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            child: Row(
+              children: [
+                Icon(
+                  active ? activeIcon : icon,
+                  size: 20,
+                  color: active ? _kPrimary : _kTextSecondary,
                 ),
-              ),
-            ],
+                const SizedBox(width: 12),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                    color: active ? _kPrimary : _kTextPrimary,
+                  ),
+                ),
+                if (active) ...[
+                  const Spacer(),
+                  Container(
+                    width: 5,
+                    height: 18,
+                    decoration: BoxDecoration(
+                      color: _kPrimary,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ),
         ),
       ),
@@ -505,24 +608,22 @@ class _SidebarAccordion extends StatelessWidget {
           initiallyExpanded: expanded,
           onExpansionChanged: onChanged,
           tilePadding: EdgeInsets.zero,
-          childrenPadding: const EdgeInsets.only(top: 10),
-          collapsedIconColor: const Color(0xFFFFC815),
-          iconColor: const Color(0xFFFFC815),
+          childrenPadding: const EdgeInsets.only(top: 8),
+          collapsedIconColor: _kTextSecondary,
+          iconColor: _kPrimary,
           title: Text(
             title,
             style: const TextStyle(
               fontSize: 13,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.6,
-              color: Color(0xFF1B1C1A),
+              fontWeight: FontWeight.w700,
+              color: _kTextPrimary,
             ),
           ),
           subtitle: Text(
             subtitle,
             style: const TextStyle(
-              fontSize: 11.5,
-              height: 1.35,
-              color: Color(0xFF575C6B),
+              fontSize: 11,
+              color: _kTextSecondary,
             ),
           ),
           children: [child],
@@ -541,18 +642,17 @@ class _SidebarEmptyHint extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.48),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.75)),
+        color: _kAppBg,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: _kBorderColor),
       ),
       child: Text(
         text,
         style: const TextStyle(
-          fontSize: 12.5,
-          height: 1.45,
-          color: Color(0xFF575C6B),
+          fontSize: 12,
+          color: _kTextSecondary,
         ),
       ),
     );
@@ -575,44 +675,50 @@ class _ThreadTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.78)),
+        color: _kAppBg,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _kBorderColor),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Text(
-            title,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 13.5,
-              height: 1.3,
-              fontWeight: FontWeight.w800,
-              color: Color(0xFF1B1C1A),
+          Expanded(
+            child: InkWell(
+              onTap: onOpen,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: _kTextPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    meta,
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      color: _kTextSecondary,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-          const SizedBox(height: 6),
-          Text(
-            meta,
-            style: const TextStyle(fontSize: 11.5, color: Color(0xFF575C6B)),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              TextButton(onPressed: onOpen, child: const Text('Return')),
-              const Spacer(),
-              IconButton(
-                onPressed: onDelete,
-                icon: const Icon(Icons.delete_outline_rounded),
-                color: const Color(0xFFBA1A1A),
-                tooltip: 'Delete conversation',
-              ),
-            ],
+          IconButton(
+            onPressed: onDelete,
+            icon: const Icon(Icons.close_rounded, size: 16),
+            color: _kTextSecondary,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+            tooltip: 'Delete thread',
           ),
         ],
       ),
@@ -637,87 +743,59 @@ class _TaskTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white.withValues(alpha: 0.5),
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: onOpen,
-        child: Container(
-          margin: const EdgeInsets.only(bottom: 10),
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.78)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 13.5,
-                  height: 1.3,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF1B1C1A),
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                meta,
-                style: const TextStyle(
-                  fontSize: 11.5,
-                  color: Color(0xFF575C6B),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Row(
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: _kAppBg,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _kBorderColor),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: InkWell(
+              onTap: onOpen,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  TextButton(onPressed: onEdit, child: const Text('Edit')),
-                  const Spacer(),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFF2B8).withValues(alpha: 0.45),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'Open',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFFFFC815),
-                          ),
-                        ),
-                        SizedBox(width: 4),
-                        Icon(
-                          Icons.chevron_right_rounded,
-                          size: 16,
-                          color: Color(0xFFFFC815),
-                        ),
-                      ],
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: _kTextPrimary,
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  IconButton(
-                    onPressed: onDelete,
-                    icon: const Icon(Icons.delete_outline_rounded),
-                    color: const Color(0xFFBA1A1A),
-                    tooltip: 'Delete task',
+                  const SizedBox(height: 2),
+                  Text(
+                    meta,
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      color: _kTextSecondary,
+                    ),
                   ),
                 ],
               ),
-            ],
+            ),
           ),
-        ),
+          IconButton(
+            onPressed: onEdit,
+            icon: const Icon(Icons.edit_outlined, size: 16),
+            color: _kTextSecondary,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+          ),
+          IconButton(
+            onPressed: onDelete,
+            icon: const Icon(Icons.delete_outline_rounded, size: 16),
+            color: _kDanger,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+          ),
+        ],
       ),
     );
   }
@@ -729,10 +807,10 @@ class _SheetHandle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 48,
-      height: 5,
+      width: 40,
+      height: 4,
       decoration: BoxDecoration(
-        color: const Color(0xFFE8DFAF),
+        color: _kBorderColor,
         borderRadius: BorderRadius.circular(999),
       ),
     );
@@ -757,17 +835,16 @@ class _TaskEditorSheet extends StatelessWidget {
         bottom: MediaQuery.of(context).viewInsets.bottom + 16,
       ),
       child: Container(
-        constraints: const BoxConstraints(maxWidth: 560),
-        padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+        constraints: const BoxConstraints(maxWidth: 520),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
         decoration: BoxDecoration(
-          color: const Color(0xFFFAF9F5),
-          borderRadius: BorderRadius.circular(36),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.9)),
-          boxShadow: [
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(28),
+          boxShadow: const [
             BoxShadow(
-              color: const Color(0xFFFFC815).withValues(alpha: 0.12),
-              blurRadius: 50,
-              offset: const Offset(0, 24),
+              color: Colors.black12,
+              blurRadius: 30,
+              offset: Offset(0, 10),
             ),
           ],
         ),
@@ -777,77 +854,54 @@ class _TaskEditorSheet extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               const _SheetHandle(),
-              const SizedBox(height: 20),
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFF2B8),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: const Color(0xFFE6E1D6)),
-                ),
-                child: const Icon(
-                  Icons.edit_note_rounded,
-                  color: Color(0xFFFFC815),
-                  size: 28,
-                ),
-              ),
               const SizedBox(height: 16),
               const Text(
                 'Edit Task',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontFamily: 'Manrope',
-                  fontSize: 28,
-                  height: 1.15,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF1B1C1A),
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  color: _kTextPrimary,
                 ),
               ),
-              const SizedBox(height: 8),
-              const Text(
-                'Update the task details and keep the rhythm clear.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14,
-                  height: 1.55,
-                  fontWeight: FontWeight.w500,
-                  color: Color(0xFF4B444D),
-                ),
-              ),
-              const SizedBox(height: 22),
+              const SizedBox(height: 18),
               _EditorInput(
                 controller: titleController,
                 hint: 'Task title',
                 icon: Icons.task_alt_rounded,
                 autofocus: true,
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
               _EditorInput(
                 controller: notesController,
-                hint: 'Notes or context',
+                hint: 'Notes or details',
                 icon: Icons.notes_rounded,
                 maxLines: 3,
               ),
-              const SizedBox(height: 22),
-              FilledButton.icon(
-                onPressed: () {
-                  Navigator.pop(context, <String, String>{
-                    'title': titleController.text.trim(),
-                    'notes': notesController.text.trim(),
-                  });
-                },
-                icon: const Icon(Icons.check_rounded, size: 18),
-                label: const Text('Save Changes'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFFFFC815),
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size.fromHeight(52),
-                  shape: const StadiumBorder(),
-                  textStyle: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.08,
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.pop(context, <String, String>{
+                      'title': titleController.text.trim(),
+                      'notes': notesController.text.trim(),
+                    });
+                  },
+                  icon: const Icon(Icons.check_rounded, size: 18),
+                  label: const Text('Save Changes'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _kPrimary,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    textStyle: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ),
@@ -880,35 +934,21 @@ class _EditorInput extends StatelessWidget {
       controller: controller,
       autofocus: autofocus,
       maxLines: maxLines,
-      style: const TextStyle(
-        fontSize: 15,
-        fontWeight: FontWeight.w600,
-        color: Color(0xFF1B1C1A),
-      ),
+      style: const TextStyle(fontSize: 14, color: _kTextPrimary),
       decoration: InputDecoration(
-        prefixIcon: Icon(icon, color: const Color(0xFFFFC815)),
+        prefixIcon: Icon(icon, color: _kPrimary, size: 20),
         hintText: hint,
-        hintStyle: const TextStyle(
-          color: Color(0xFF4B444D),
-          fontWeight: FontWeight.w500,
-        ),
+        hintStyle: const TextStyle(color: _kTextSecondary, fontSize: 14),
         filled: true,
-        fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 20,
-          vertical: 18,
-        ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(maxLines > 1 ? 24 : 999),
-          borderSide: const BorderSide(color: Color(0xFFE8DFAF), width: 1.2),
-        ),
+        fillColor: _kAppBg,
+        contentPadding: const EdgeInsets.all(14),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(maxLines > 1 ? 24 : 999),
-          borderSide: const BorderSide(color: Color(0xFFE8DFAF), width: 1.2),
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: _kBorderColor),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(maxLines > 1 ? 24 : 999),
-          borderSide: const BorderSide(color: Color(0xFFFFC815), width: 1.8),
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: _kPrimary, width: 1.8),
         ),
       ),
     );
@@ -928,12 +968,29 @@ class _TopHeader extends StatelessWidget {
   final VoidCallback onNotificationsTap;
   final VoidCallback onProfileTap;
 
+  String _dynamicGreeting(String userName) {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return 'Good Morning, $userName';
+    if (hour < 17) return 'Good Afternoon, $userName';
+    return 'Good Evening, $userName';
+  }
+
   @override
   Widget build(BuildContext context) {
+    final state = context.watch<AppState>();
+    final userName = state.wakeName;
+    final hasUnreadNotifs = state.hasUnreadNotifications;
+
     return SafeArea(
       bottom: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 18, 24, 14),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          border: Border(
+            bottom: BorderSide(color: _kBorderColor, width: 0.8),
+          ),
+        ),
         child: Row(
           children: [
             Expanded(
@@ -941,35 +998,58 @@ class _TopHeader extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    title == 'Companion' ? 'Good Afternoon, Kelvin' : title,
+                    title == 'Companion' ? _dynamicGreeting(userName) : title,
                     style: const TextStyle(
-                      fontFamily: 'Manrope',
-                      fontSize: 28,
-                      height: 1.15,
+                      fontSize: 22,
                       fontWeight: FontWeight.w800,
-                      letterSpacing: -0.6,
-                      color: Color(0xFF1B1C1A),
+                      letterSpacing: -0.5,
+                      color: _kTextPrimary,
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 2),
                   Text(
                     subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 15,
+                      fontSize: 13,
                       fontWeight: FontWeight.w500,
-                      color: Color(0xFF575C6B),
+                      color: _kTextSecondary,
                     ),
                   ),
                 ],
               ),
             ),
-            _HeaderIconButton(
-              icon: Icons.notifications_none_rounded,
-              onTap: onNotificationsTap,
+            const SizedBox(width: 8),
+
+            // Notification Button with Dot Indicator
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                _HeaderIconButton(
+                  icon: Icons.notifications_none_rounded,
+                  onTap: onNotificationsTap,
+                ),
+                if (hasUnreadNotifs)
+                  Positioned(
+                    top: 10,
+                    right: 10,
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: const BoxDecoration(
+                        color: _kPrimary,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+              ],
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 8),
+
+            // Profile Button
             _HeaderIconButton(
-              icon: Icons.account_circle_rounded,
+              icon: Icons.person_outline_rounded,
               onTap: onProfileTap,
             ),
           ],
@@ -988,19 +1068,19 @@ class _HeaderIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white.withValues(alpha: 0.5),
+      color: _kAppBg,
       shape: const CircleBorder(),
       child: InkWell(
         customBorder: const CircleBorder(),
         onTap: onTap,
         child: Container(
-          width: 48,
-          height: 48,
+          width: 42,
+          height: 42,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            border: Border.all(color: Colors.white.withValues(alpha: 0.8)),
+            border: Border.all(color: _kBorderColor),
           ),
-          child: Icon(icon, color: const Color(0xFF4B444D)),
+          child: Icon(icon, color: _kTextPrimary, size: 20),
         ),
       ),
     );
@@ -1008,120 +1088,73 @@ class _HeaderIconButton extends StatelessWidget {
 }
 
 class _MobileBottomNav extends StatelessWidget {
-  const _MobileBottomNav({required this.currentIndex, required this.onTabTap});
+  const _MobileBottomNav({
+    required this.currentIndex,
+    required this.onTabTap,
+  });
 
   final int currentIndex;
   final ValueChanged<int> onTabTap;
 
   @override
   Widget build(BuildContext context) {
-    final index = currentIndex;
+    final navItems = [
+      {'icon': Icons.forum_outlined, 'activeIcon': Icons.forum_rounded, 'label': 'Companion'},
+      {'icon': Icons.calendar_today_outlined, 'activeIcon': Icons.calendar_today_rounded, 'label': 'Today'},
+      {'icon': Icons.notifications_none_rounded, 'activeIcon': Icons.notifications_rounded, 'label': 'Alerts'},
+      {'icon': Icons.settings_outlined, 'activeIcon': Icons.settings_rounded, 'label': 'Settings'},
+    ];
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFAF9F5).withValues(alpha: 0.9),
+      padding: const EdgeInsets.only(top: 8, bottom: 12),
+      decoration: const BoxDecoration(
+        color: Colors.white,
         border: Border(
-          top: BorderSide(color: Colors.white.withValues(alpha: 0.7)),
+          top: BorderSide(color: _kBorderColor, width: 0.8),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF1A1F2C).withValues(alpha: 0.05),
-            blurRadius: 40,
-            offset: const Offset(0, -10),
-          ),
-        ],
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: [
-          _MobileNavItem(
-            index: 0,
-            currentIndex: index,
-            icon: Icons.graphic_eq_rounded,
-            label: 'Companion',
-            onTap: onTabTap,
-          ),
-          _MobileNavItem(
-            index: 1,
-            currentIndex: index,
-            icon: Icons.calendar_today_rounded,
-            label: 'Today',
-            onTap: onTabTap,
-          ),
-          _MobileNavItem(
-            index: 2,
-            currentIndex: index,
-            icon: Icons.notifications_none_rounded,
-            label: 'Notifications',
-            onTap: onTabTap,
-          ),
-          _MobileNavItem(
-            index: 3,
-            currentIndex: index,
-            icon: Icons.settings_rounded,
-            label: 'Settings',
-            onTap: onTabTap,
-          ),
-        ],
-      ),
-    );
-  }
-}
+      child: SafeArea(
+        top: false,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: List.generate(navItems.length, (i) {
+            final active = currentIndex == i;
+            final item = navItems[i];
 
-class _MobileNavItem extends StatelessWidget {
-  const _MobileNavItem({
-    required this.index,
-    required this.currentIndex,
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  final int index;
-  final int currentIndex;
-  final IconData icon;
-  final String label;
-  final ValueChanged<int> onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final active = index == currentIndex;
-
-    return InkWell(
-      borderRadius: BorderRadius.circular(999),
-      onTap: () => onTap(index),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
-        padding: EdgeInsets.symmetric(
-          horizontal: active ? 16 : 10,
-          vertical: 8,
-        ),
-        decoration: BoxDecoration(
-          color: active
-              ? const Color(0xFFFFF2B8).withValues(alpha: 0.65)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              color: active ? const Color(0xFFFFC815) : const Color(0xFF4B444D),
-            ),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: active ? FontWeight.w800 : FontWeight.w600,
-                color: active
-                    ? const Color(0xFF583B6B)
-                    : const Color(0xFF4B444D),
+            return InkWell(
+              onTap: () => onTabTap(i),
+              splashColor: Colors.transparent,
+              highlightColor: Colors.transparent,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                decoration: BoxDecoration(
+                  color: active ? _kPrimary.withValues(alpha: 0.1) : Colors.transparent,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      active ? (item['activeIcon'] as IconData) : (item['icon'] as IconData),
+                      color: active ? _kPrimary : _kTextSecondary,
+                      size: 22,
+                    ),
+                    if (active) ...[
+                      const SizedBox(width: 8),
+                      Text(
+                        item['label'] as String,
+                        style: const TextStyle(
+                          color: _kPrimary,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            );
+          }),
         ),
       ),
     );

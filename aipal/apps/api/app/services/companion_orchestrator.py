@@ -44,6 +44,7 @@ from ..services.turn_shared import draft_to_schema
 from ..services.audit_service import record_audit
 from ..services.companion_response_service import (
     _clean_user_facing_reply,
+    _fallback_reply,
     generate_companion_response,
 )
 from ..services.context_cache import get_context_cache, set_context_cache
@@ -631,7 +632,14 @@ async def _run_turn_impl(
     )
     reply = _clean_user_facing_reply(str(response_payload["reply"]))
     if not reply:
-        reply = "I hear you. Say that one more time in your own words, and I’ll stay with the thread."
+        reply = _fallback_reply(
+            text,
+            [],
+            mode,
+            {
+                "wake_name": user.wake_name or user.display_name or "friend",
+            },
+        )
 
     suggested_actions = _suggested_actions_for(
         mode,

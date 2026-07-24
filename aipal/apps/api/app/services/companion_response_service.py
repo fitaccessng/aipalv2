@@ -10,7 +10,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field, ValidationError
 
-from ..llm_provider import llm_chat, llm_chat_stream
+from ..llm_provider import active_provider_status, llm_chat, llm_chat_stream
 from .emotion_service import detect_emotion
 from .mode_router import classify_mode
 from .prompt_builder import PromptBuildRequest, prompt_builder
@@ -20,7 +20,7 @@ from .tool_registry import tool_registry
 log = logging.getLogger("aipal.companion_response")
 conversation_llm_stream = llm_chat_stream
 
-_MAX_CONTEXT_ITEMS = 10
+_MAX_CONTEXT_ITEMS = 16
 _ACTION_WORDS = (
     "add",
     "create",
@@ -444,6 +444,18 @@ async def generate_companion_response(
             available_tools=tool_registry.names,
         )
     )
+    status = active_provider_status()
+    log.info(
+        "companion_response_context provider=%s model=%s fallback_active=%s fallback_reason=%s mode=%s context_sources=%s memory_items=%d history_items=%d",
+        status.provider,
+        status.model,
+        status.fallback_active,
+        status.fallback_reason,
+        mode,
+        sorted({str(item.get("source")) for item in context_items}),
+        len([item for item in context_items if item.get("source") in {"memory", "recent_discussion", "history"}]),
+        len(conversation_history or []),
+    )
     try:
         raw_reply = await (llm or llm_chat)(messages)
         structured = _parse_structured_output(raw_reply)
@@ -467,11 +479,13 @@ async def generate_companion_response(
             memory_suggestions = backend_memory_suggestions
     except Exception as exc:
         log.exception("companion_response_llm_failed", exc_info=exc)
-        reply = _fallback_reply(user_message, context_items, mode)
+        reply = _fallback_reply(user_message, context_items, mode, user_preferences)
         output_mode = mode
         output_should_create_task = should_create_task
         suggested_actions = backend_actions
         memory_suggestions = backend_memory_suggestions
+    if not reply:
+        reply = _fallback_reply(user_message, context_items, output_mode, user_preferences)
     return {
         "reply": reply,
         "mode": output_mode,
@@ -483,14 +497,34 @@ async def generate_companion_response(
     }
 
 
-def _fallback_reply(user_message: str, context_items: list[dict[str, str]], mode: str) -> str:
+def _fallback_reply(
+    user_message: str,
+    context_items: list[dict[str, str]],
+    mode: str,
+    user_preferences: dict[str, Any] | None = None,
+) -> str:
+    preferences = user_preferences or {}
+    name = (
+        str(preferences.get("wake_name") or preferences.get("display_name") or preferences.get("preferred_name") or preferences.get("first_name") or preferences.get("profile_name") or "")
+        .strip()
+    )
+    if name.lower() in {"friend", "user", "there"}:
+        name = ""
+    greeting = f"{name}, " if name else ""
+
     if context_items:
-        top_context = ", ".join(item["text"] for item in context_items[:2] if item.get("text"))
+        top_context = "; ".join(
+            f"{item.get('source', 'context')}: {item['text']}"
+            for item in context_items[:3]
+            if item.get("text")
+        )
         if top_context:
-            return f"I’m here with you. I’m using what I know about {top_context} to help with that."
+            if mode == "planner":
+                return f"{greeting}I can still build a practical plan from the context I have: {top_context}. Start with the time-sensitive item first, then the highest-impact work."
+            return f"{greeting}I’m staying with the thread and using the relevant context I found: {top_context}. The next useful step is the item with the nearest deadline or clearest impact."
     lower = user_message.lower().strip()
     if any(word in lower for word in ("hello", "hi", "hey")):
-        return "Hey, I’m here with you. What feels most important right now?"
+        return f"{greeting}I’m here and ready to help. What feels most important right now?"
     if mode in {"companion", "reflection"}:
-        return "I’m here with you. What’s on your mind?"
-    return "I’m here. Tell me a bit more and I’ll help."
+        return f"{greeting}I’m still with you. Share the specific person, project, task, or goal and I’ll help from the context already available."
+    return f"{greeting}I’m still with you. Give me the specific action or item and I’ll help from the context we already have."
